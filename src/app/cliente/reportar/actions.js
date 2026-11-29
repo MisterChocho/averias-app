@@ -1,71 +1,136 @@
+
 "use server";
 
-// HU16 · Reportar avería en línea (cliente).
-// NOTA: usa las políticas RLS (averias_cliente_insertar). Si Luis entrega un RPC
-// "registrar_averia_cliente", solo hay que cambiar el cuerpo de reportarAveria.
+// JOJO-153 · HU16 - Reportar una avería en línea.
+
 import { createClient } from "@/lib/supabase/server";
 import { requireRol } from "@/lib/auth";
+import { revalidatePath } from "next/cache";
 
-const MENSAJE_ERROR = "No se pudo registrar tu reporte. Intenta nuevamente.";
+const ERROR_CARGA =
+  "No se pudieron cargar los tipos de avería. Intenta nuevamente.";
 
-export async function listarTiposCliente() {
+const ERROR_REGISTRO =
+  "No se pudo registrar la avería. Intenta nuevamente.";
+
+// Obtener el mensaje de error de la función SQL.
+function mensajeDe(error) {
+  return error.code === "P0001"
+    ? error.message
+    : ERROR_REGISTRO;
+}
+
+// Cargar los tipos de avería activos.
+export async function cargarTiposAveria() {
   await requireRol("cliente");
+
   const supabase = await createClient();
+
   const { data, error } = await supabase
     .from("tipos_averia")
     .select("id, nombre, requiere_tecnico")
     .eq("activo", true)
     .order("nombre", { ascending: true });
+
   if (error) {
-    console.error("[reportar] tipos", error.code, error.message);
-    return { ok: false, error: "No se pudo cargar la información." };
+    console.error(
+      "[HU16] Error al cargar tipos:",
+      error.code,
+      error.message
+    );
+
+    return {
+      ok: false,
+      error: ERROR_CARGA,
+      reintentar: true,
+    };
   }
-  return { ok: true, tipos: data || [] };
+
+  return {
+    ok: true,
+    tipos: data || [],
+  };
 }
 
-export async function reportarAveria({ tipoId, descripcion }) {
-  const { perfil } = await requireRol("cliente");
+// Registrar una avería mediante la función RPC.
+export async function registrarAveriaCliente({
+  tipoId,
+  descripcion,
+} = {}) {
+  await requireRol("cliente");
 
+  // Validar los datos recibidos.
   const errores = {};
-  if (!tipoId) errores.tipo = "Selecciona el tipo de problema";
-  if (!descripcion || !descripcion.trim()) errores.descripcion = "Cuéntanos qué está pasando";
-  if (Object.keys(errores).length) return { ok: false, errores };
+  const id = Number(tipoId);
+
+  if (
+    !tipoId ||
+    !Number.isInteger(id) ||
+    id <= 0 ||
+    id > 2147483647
+  ) {
+    errores.tipo = "Elige el tipo de avería.";
+  }
+
+  if (
+    typeof descripcion !== "string" ||
+    !descripcion.trim()
+  ) {
+    errores.descripcion = "Describe la avería.";
+  }
+
+  if (Object.keys(errores).length > 0) {
+    return {
+      ok: false,
+      error: errores.tipo || errores.descripcion,
+      errores,
+    };
+  }
 
   const supabase = await createClient();
 
-  const { data: cli, error: e1 } = await supabase
-    .from("clientes")
-    .select("id")
-    .eq("perfil_id", perfil.id)
-    .maybeSingle();
-  if (e1 || !cli) {
-    console.error("[reportar] cliente", e1?.message);
-    return { ok: false, error: "Tu cuenta no está asociada a un cliente. Comunícate con el Call Center." };
-  }
-
-  const { data: tipo } = await supabase
-    .from("tipos_averia")
-    .select("requiere_tecnico")
-    .eq("id", Number(tipoId))
-    .eq("activo", true)
-    .maybeSingle();
-  if (!tipo) return { ok: false, errores: { tipo: "Selecciona un tipo válido" } };
-
-  const { data, error } = await supabase
-    .from("averias")
-    .insert({
-      cliente_id: cli.id,
-      tipo_averia_id: Number(tipoId),
-      descripcion: descripcion.trim(),
-      canal: "web",
-      estado: tipo.requiere_tecnico ? "No resuelta" : "Reportada",
-    })
-    .select("id, codigo, estado")
-    .single();
+  // Ejecutar la función SQL de JOJO-152.
+  const { data, error } = await supabase.rpc(
+    "registrar_averia_cliente",
+    {
+      p_tipo_id: id,
+      p_descripcion: descripcion.trim(),
+    }
+  );
 
   if (error) {
-    console.error("[reportar] insertar", error.code, error.message);
-    return { ok: false, error: MENSAJE_ERROR };
+    console.error(
+      "[HU16] Error al registrar avería:",
+      error.code,
+      error.message
+    );
+
+    return {
+      ok: false,
+      error: mensajeDe(error),
+    };
   }
-  return { ok: true, averia: data };
+
+  // Actualizar la ruta del reporte.
+  revalidatePath("/cliente/reportar");
+
+  // Devolver la confirmación al frontend.
+  return {
+    ok: true,
+    id: data.id,
+    codigo: data.codigo,
+    estado: data.estado,
+    mensaje: "La avería se registró correctamente.",
+    averia: data,
+  };
+}
+
+// Funciones de compatibilidad con el frontend existente.
+
+export async function listarTiposCliente() {
+  return cargarTiposAveria();
+}
+
+export async function reportarAveria(datos) {
+  return registrarAveriaCliente(datos);
 }
