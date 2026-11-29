@@ -29,41 +29,80 @@ async function tecnicoActual(supabase, userId) {
 // ---------------------------------------------------------------------
 // HU12 · Órdenes asignadas al técnico (Asignada o En atención) — JOJO-122
 // ---------------------------------------------------------------------
+
 export async function listarMisOrdenes() {
   const { user } = await requireRol("tecnico");
+
   const supabase = await createClient();
 
-  const { tecnico, error: errorTecnico } = await tecnicoActual(supabase, user.id);
+  const { tecnico, error: errorTecnico } =
+    await tecnicoActual(supabase, user.id);
+
   if (errorTecnico) {
-    return { ok: false, error: "No se pudieron cargar tus órdenes. Intenta nuevamente." };
+    return {
+      ok: false,
+      error: "No se pudieron cargar tus órdenes. Intenta nuevamente.",
+    };
   }
+
   if (!tecnico) {
-    return { ok: false, error: "Tu usuario no está registrado como técnico. Pide al gerente que te dé de alta." };
+    return {
+      ok: false,
+      error: "Tu usuario no está registrado como técnico. Pide al gerente que te dé de alta.",
+    };
   }
+
   if (tecnico.estado !== "Activo") {
-    return { ok: false, error: "Tu cuenta de técnico está inactiva. Pide al gerente que la active." };
+    return {
+      ok: false,
+      error: "Tu cuenta de técnico está inactiva. Pide al gerente que la active.",
+    };
   }
 
   const { data, error } = await supabase
     .from("ordenes")
     .select(`
-      id, codigo, estado, direccion_atencion, telefono_contacto, horario_preferido, fecha_asignacion,
-      atenciones ( id ),
+      id,
+      codigo,
+      estado,
+      direccion_atencion,
+      telefono_contacto,
+      horario_preferido,
+      fecha_asignacion,
+      fecha_visita,
+      franja,
+      atenciones (id),
       averia:averias (
-        codigo, descripcion,
-        tipo:tipos_averia ( nombre ),
-        cliente:clientes ( nombre_completo )
+        codigo,
+        descripcion,
+        tipo:tipos_averia (nombre),
+        cliente:clientes (nombre_completo)
       )
     `)
     .eq("tecnico_id", tecnico.id)
     .in("estado", ESTADOS_VISIBLES)
-    .order("fecha_asignacion", { ascending: true });
+    .order("fecha_asignacion", {
+      ascending: true,
+    });
 
   if (error) {
-    console.error("[mis-ordenes] listar", error.code, error.message);
-    return { ok: false, error: "No se pudieron cargar tus órdenes. Intenta nuevamente." };
+    console.error(
+      "[mis-ordenes] listar",
+      error.code,
+      error.message
+    );
+
+    return {
+      ok: false,
+      error: "No se pudieron cargar tus órdenes. Intenta nuevamente.",
+    };
   }
-  return { ok: true, tecnico: tecnico.nombre_completo, ordenes: data || [] };
+
+  return {
+    ok: true,
+    tecnico: tecnico.nombre_completo,
+    ordenes: data || [],
+  };
 }
 
 // ---------------------------------------------------------------------
