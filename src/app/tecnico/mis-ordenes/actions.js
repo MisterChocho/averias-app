@@ -113,7 +113,7 @@ export async function cargarOrdenParaAtencion(ordenId) {
   if (!ordenId) return { ok: false, error: "No se indicó la orden." };
 
   const supabase = await createClient();
-  const tecnico = await tecnicoActual(supabase, user.id);
+  const { tecnico } = await tecnicoActual(supabase, user.id);
   if (!tecnico || tecnico.estado !== "Activo") {
     return { ok: false, error: "Tu cuenta de técnico no está activa." };
   }
@@ -215,7 +215,7 @@ export async function cargarOrdenParaCierre(ordenId) {
   }
 
   const supabase = await createClient();
-  const tecnico = await tecnicoActual(supabase, user.id);
+  const { tecnico } = await tecnicoActual(supabase, user.id);
   if (!tecnico || tecnico.estado !== "Activo") {
     return { ok: false, error: "Tu cuenta de técnico no está activa." };
   }
