@@ -1,13 +1,14 @@
 // HU27 · Avisos de mis órdenes (JOJO-224 frontend) — Sneider Araneda
+// Backend: supabase/27_avisos_cliente.sql (avisos_cliente)
 // El cliente ve el historial de avisos: N° de orden, nuevo estado y fecha/hora.
 import Link from "next/link";
-import { listarMisAvisos } from "./actions";
+import { listarAvisos } from "./actions";
 import ListaAvisos from "./ListaAvisos";
 import Icono from "@/components/Icono";
 import { Encabezado, Tarjeta, Aviso, Vacio, btn } from "@/components/ui";
 
 export default async function ClienteAvisos() {
-  const res = await listarMisAvisos();
+  const res = await listarAvisos();
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
 -- =====================================================================
--- 27 · HU27 (avisos al cliente) y HU29 (historial de cambios de la orden)
--- Frontend: Sneider Araneda (JOJO-224 y JOJO-238)
+-- 28 · HU29 (historial de cambios de la orden)
+-- Frontend: Sneider Araneda (JOJO-238)
 --
 -- Requiere haber ejecutado antes 25_programar_visita.sql, que crea
 -- public.historial_orden y registra los cambios de fecha y franja de la visita.
@@ -85,74 +85,5 @@ join public.ordenes o on o.id = h.entidad_id
 left join public.perfiles p on p.id = h.usuario_id
 where h.entidad = 'orden'
   and not exists (select 1 from public.historial_orden where campo = 'Estado');
-
--- ---------------------------------------------------------------------
--- HU27 · Avisos al cliente por cambios de estado de su orden.
--- Canal: bandeja dentro de la app (sin correo ni SMS).
--- ---------------------------------------------------------------------
-create table if not exists public.avisos (
-  id           bigserial primary key,
-  cliente_id   uuid not null references public.clientes (id) on delete cascade,
-  orden_id     uuid references public.ordenes (id),
-  estado_nuevo text not null,
-  mensaje      text not null,
-  leido        boolean not null default false,
-  fecha        timestamptz not null default now()
-);
-
-create index if not exists avisos_cliente_idx on public.avisos (cliente_id, fecha desc);
-
-alter table public.avisos enable row level security;
-
-drop policy if exists avisos_ver on public.avisos;
-create policy avisos_ver on public.avisos for select to authenticated
-  using (cliente_id = public.mi_cliente_id());
-
--- El cliente solo puede marcar sus avisos como leídos (nada más).
-drop policy if exists avisos_marcar_leido on public.avisos;
-create policy avisos_marcar_leido on public.avisos for update to authenticated
-  using (cliente_id = public.mi_cliente_id())
-  with check (cliente_id = public.mi_cliente_id());
-
-revoke insert, update, delete on public.avisos from anon, authenticated;
-grant update (leido) on public.avisos to authenticated;
-
--- Un aviso por cada cambio relevante de estado; si el estado no cambia, no hay aviso.
-create or replace function public.generar_aviso_cliente()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_cliente uuid;
-begin
-  if new.estado is not distinct from old.estado
-     or new.estado::text not in ('Asignada', 'En atención', 'Cerrada', 'Cancelada') then
-    return new;
-  end if;
-
-  select a.cliente_id into v_cliente from public.averias a where a.id = new.averia_id;
-  if v_cliente is null then
-    return new;
-  end if;
-
-  insert into public.avisos (cliente_id, orden_id, estado_nuevo, mensaje)
-  values (
-    v_cliente,
-    new.id,
-    new.estado::text,
-    'Tu orden ' || new.codigo || ' cambió a estado «' || new.estado::text || '».'
-  );
-  return new;
-end;
-$$;
-
-revoke execute on function public.generar_aviso_cliente() from public, anon, authenticated;
-
-drop trigger if exists ordenes_aviso_cliente on public.ordenes;
-create trigger ordenes_aviso_cliente
-  after update of estado on public.ordenes
-  for each row execute function public.generar_aviso_cliente();
 
 commit;
