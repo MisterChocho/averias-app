@@ -5,27 +5,59 @@ import { createClient } from "@/lib/supabase/server";
 const ESTADOS_ACTIVOS = ["Pendiente", "Asignada", "En atención"];
 
 // Todas las órdenes, de la más reciente a la más antigua
+
 export async function listarOrdenes() {
   const supabase = await createClient();
+
   const { data, error } = await supabase
     .from("ordenes")
     .select(`
-      id, codigo, estado, fecha_registro, direccion_atencion, telefono_contacto,
-      horario_preferido, motivo_cancelacion, fecha_cancelacion,
+      id,
+      codigo,
+      estado,
+      fecha_registro,
+      direccion_atencion,
+      telefono_contacto,
+      horario_preferido,
+      motivo_cancelacion,
+      fecha_cancelacion,
+      fecha_visita,
+      franja,
       averia:averias (
-        codigo, descripcion,
-        tipo:tipos_averia ( nombre ),
-        cliente:clientes ( codigo, nombre_completo )
+        codigo,
+        descripcion,
+        tipo:tipos_averia (nombre),
+        cliente:clientes (
+          codigo,
+          nombre_completo
+        )
       ),
-      tecnico:tecnicos ( nombre_completo )
+      tecnico:tecnicos (
+        nombre_completo
+      )
     `)
-    .order("fecha_registro", { ascending: false });
+    .order("fecha_registro", {
+      ascending: false,
+    });
 
   if (error) {
-    console.error("[ordenes] listarOrdenes", error.code, error.message);
-    return { ok: false, error: "No se pudo cargar la lista de órdenes.", ordenes: [] };
+    console.error(
+      "[ordenes] listarOrdenes",
+      error.code,
+      error.message
+    );
+
+    return {
+      ok: false,
+      error: "No se pudo cargar la lista de órdenes.",
+      ordenes: [],
+    };
   }
-  return { ok: true, ordenes: data || [] };
+
+  return {
+    ok: true,
+    ordenes: data || [],
+  };
 }
 
 // Averías "No resuelta" que todavía no tienen una orden activa (HU06)
