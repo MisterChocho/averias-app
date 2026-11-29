@@ -137,9 +137,11 @@ export default function GuiaDiagnostico({ averia, guia }) {
           titulo={guia.titulo}
           descripcion={`Paso ${indice} de ${total}`}
           icono="libro"
-          acciones={<Insignia tono="azul">{indice}/{total}</Insignia>}
         >
-          <div className="flex items-start gap-4">
+          <div className="nexus-progreso" role="progressbar" aria-label="Paso de diagnóstico" aria-valuemin={0} aria-valuemax={total} aria-valuenow={indice}>
+            <span style={{ width: `${(indice / total) * 100}%` }} />
+          </div>
+          <div key={paso.orden} className="nexus-instruccion flex items-start gap-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-marca-600 text-base font-semibold text-white">
               {paso.orden}
             </span>

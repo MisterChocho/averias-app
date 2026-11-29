@@ -1,0 +1,227 @@
+/* vivo.css · rediseño visual "sala de control" (tema claro).
+   Se importa DESPUÉS de transiciones.css. Solo anima transform/opacity. */
+
+@property --nexus-angulo {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+:root {
+  --vivo-lienzo: #eaf1f5;
+  --vivo-borde: #d3e0e8;
+  --vivo-sombra: 0 1px 0 #ffffff inset, 0 1px 2px #0a2a3b0f, 0 14px 30px -18px #0a3a5299;
+  --vivo-violeta: #7c6cf2;
+}
+
+/* ---------- Lienzo: malla de puntos + luz ---------- */
+.contenido-app {
+  isolation: isolate;
+}
+
+.contenido-app::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 26rem;
+  background:
+    radial-gradient(38% 60% at 12% 0%, #61e0e940, transparent 72%),
+    radial-gradient(34% 55% at 88% 0%, #7c6cf21f, transparent 72%),
+    radial-gradient(#0a3a5214 1px, transparent 1.2px) 0 0 / 22px 22px;
+  mask-image: linear-gradient(#000 40%, transparent);
+  pointer-events: none;
+  content: "";
+}
+
+/* ---------- Cabecera de página (portadilla) ---------- */
+.nexus-portadilla {
+  min-height: clamp(11rem, 19vw, 15rem);
+  border: 1px solid #2a5a73;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(60% 120% at 92% 0%, #7c6cf244, transparent 60%),
+    radial-gradient(55% 110% at 8% 110%, #14b8c455, transparent 62%),
+    linear-gradient(135deg, #0b2740, #071a2d 70%);
+  box-shadow: 0 1px 0 #ffffff1f inset, 0 28px 50px -30px #05203a;
+}
+
+.nexus-portadilla::before {
+  background: none;
+  background-image:
+    linear-gradient(#8af0fa1c 1px, transparent 1px),
+    linear-gradient(90deg, #8af0fa1c 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: radial-gradient(ellipse at 85% 40%, #000, transparent 62%);
+}
+
+.nexus-portadilla h1 {
+  background: linear-gradient(100deg, #fff 35%, #b8f4f8 65%, #8f86ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: clamp(2.2rem, 5vw, 4.2rem);
+  letter-spacing: -0.075em;
+}
+
+.nexus-portadilla-etiqueta {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #61e0e955;
+  border-radius: 999px;
+  background: #61e0e91a;
+  padding: 0.25rem 0.75rem;
+}
+
+.nexus-portadilla-etiqueta::before {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #61e0e9;
+  box-shadow: 0 0 0.7rem #61e0e9;
+  content: "";
+}
+
+/* ---------- Tarjetas ---------- */
+.nexus-superficie {
+  border-color: var(--vivo-borde);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, #ffffff, #f9fcfd);
+  box-shadow: var(--vivo-sombra);
+}
+
+.nexus-superficie-cabecera {
+  background: linear-gradient(180deg, #f3f9fb, #ffffff);
+}
+
+/* ---------- Métricas ---------- */
+.nexus-metrica {
+  display: grid !important;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "valor icono" "etiqueta etiqueta";
+  align-items: start !important;
+  gap: 0.35rem 1rem !important;
+  overflow: hidden;
+  padding: 1.15rem 1.25rem !important;
+}
+
+.nexus-metrica > span:first-child {
+  grid-area: icono;
+  width: 2.6rem !important;
+  height: 2.6rem !important;
+  border-radius: 0.9rem !important;
+  box-shadow: 0 1px 0 #fff inset, 0 6px 14px -8px currentColor;
+}
+
+.nexus-metrica > div {
+  display: contents;
+}
+
+.nexus-metrica > div > p:first-child {
+  grid-area: valor;
+  font-size: clamp(2rem, 3.4vw, 2.9rem) !important;
+  font-weight: 760 !important;
+  letter-spacing: -0.06em !important;
+}
+
+.nexus-metrica > div > p:last-child {
+  grid-area: etiqueta;
+  margin: 0 !important;
+  font-size: 0.78rem !important;
+}
+
+.nexus-metrica::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(#61e0e9, #14869a);
+  content: "";
+}
+
+.nexus-metrica:has(.text-red-600)::before { background: linear-gradient(#ff8a8a, #e23d3d); }
+.nexus-metrica:has(.text-emerald-600)::before { background: linear-gradient(#6ee7b7, #10a56f); }
+.nexus-metrica:has(.text-amber-600)::before { background: linear-gradient(#fcd34d, #e59a0b); }
+.nexus-metrica:has(.text-violet-600)::before { background: linear-gradient(#b3a8ff, #7c6cf2); }
+
+.nexus-metrica::after {
+  display: none;
+}
+
+/* ---------- Navegación lateral ---------- */
+.navegacion-enlaces a[data-activo="true"] {
+  background: linear-gradient(100deg, #14869a55, #7c6cf21f);
+  box-shadow: 0 0 0 1px #61e0e955 inset, 0 8px 20px -12px #61e0e9;
+}
+
+/* ---------- Tablas ---------- */
+.nexus-tabla thead {
+  background: linear-gradient(180deg, #eef6f9, #e6f0f4);
+}
+
+.nexus-tabla tbody tr:is(:hover, :focus-within) {
+  background: #eaf7f9;
+}
+
+/* ---------- Botones ---------- */
+.nexus-boton-principal {
+  border-radius: 0.8rem;
+  box-shadow: 0 1px 0 #ffffff40 inset, 0 10px 22px -10px #086c80;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contenido-app::before {
+    animation: vivo-aurora 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes vivo-aurora {
+    from { transform: translate3d(-2%, 0, 0); opacity: 0.85; }
+    to { transform: translate3d(2%, 0.6rem, 0); opacity: 1; }
+  }
+
+  @keyframes vivo-giro {
+    to { --nexus-angulo: 360deg; }
+  }
+
+  @keyframes vivo-pulso {
+    50% { opacity: 0.35; }
+  }
+
+  .nexus-portadilla-etiqueta::before {
+    animation: vivo-pulso 2.2s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .nexus-metrica {
+    transition: translate 220ms var(--nexus-salida);
+  }
+
+  .nexus-metrica:hover {
+    translate: 0 -3px;
+  }
+
+  .nexus-superficie {
+    position: relative;
+  }
+
+  .nexus-superficie::before {
+    position: absolute;
+    inset: -1px;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--nexus-angulo), transparent 0 70%, #61e0e9 86%, #7c6cf2 95%, transparent);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    -webkit-mask: linear-gradient(#000 0 0) content-box xor, linear-gradient(#000 0 0);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms;
+    content: "";
+  }
+
+  .nexus-superficie:hover::before {
+    opacity: 1;
+    animation: vivo-giro 2.6s linear infinite;
+  }
+}

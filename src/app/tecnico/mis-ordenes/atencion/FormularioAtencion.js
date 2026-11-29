@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { registrarAtencion } from "../actions";
 import EstadoOrden from "@/app/agente/ordenes/EstadoOrden";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
 function fecha(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
@@ -89,28 +89,28 @@ export default function FormularioAtencion({ orden, atenciones }) {
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
-        {!confirmando ? (
+        {!confirmando && (
           <div className="flex justify-end">
             <button type="submit" className={btn.primario}>
               Registrar atención
             </button>
           </div>
-        ) : (
-          <div className="animar-entrada rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-            <p className="text-sm text-marca-900">
-              ¿Registrar la atención de la orden <strong>{orden.codigo}</strong>? La orden pasará a «En atención».
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
-                <Icono nombre="check" className="h-4 w-4" />
-                {enviando ? "Guardando..." : "Sí, registrar"}
-              </button>
-              <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
-                Revisar datos
-              </button>
-            </div>
-          </div>
         )}
+
+        <PanelAnimado abierto={confirmando} className="rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+          <p className="text-sm text-marca-900">
+            ¿Registrar la atención de la orden <strong>{orden.codigo}</strong>? La orden pasará a «En atención».
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
+              <Icono nombre="check" className="h-4 w-4" />
+              {enviando ? "Guardando..." : "Sí, registrar"}
+            </button>
+            <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
+              Revisar datos
+            </button>
+          </div>
+        </PanelAnimado>
 
         {atenciones.length > 0 && (
           <Tarjeta titulo="Atenciones anteriores" descripcion="Ya registradas para esta orden." icono="libro">

@@ -1,20 +1,20 @@
 @import "tailwindcss";
 
-/* Tokens de diseño del sistema (colores de marca y tipografía) */
+/* Colores y tipografía compartidos por el portal Nexus. */
 @theme {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 
-  --color-marca-50: #eef4ff;
-  --color-marca-100: #dbe6fe;
-  --color-marca-200: #bfd3fe;
-  --color-marca-500: #3b6ef6;
-  --color-marca-600: #2554eb;
-  --color-marca-700: #1d41d8;
-  --color-marca-800: #1e37af;
-  --color-marca-900: #0f1b4d;
+  --color-marca-50: #eaf7f9;
+  --color-marca-100: #d2eef2;
+  --color-marca-200: #a9dfe7;
+  --color-marca-500: #14869a;
+  --color-marca-600: #086c80;
+  --color-marca-700: #07596b;
+  --color-marca-800: #0a4858;
+  --color-marca-900: #103847;
 
-  --color-fondo: #f5f7fb;
-  --color-tinta: #0b1220;
+  --color-fondo: #f7fafb;
+  --color-tinta: #0c263e;
 }
 
 body {
@@ -41,6 +41,8 @@ body {
     transform: none;
   }
 }
-.animar-entrada {
-  animation: aparecer 0.25s ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  .animar-entrada {
+    animation: aparecer 0.25s ease-out;
+  }
 }

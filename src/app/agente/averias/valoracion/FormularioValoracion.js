@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { registrarValoracion } from "./actions";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
 export default function FormularioValoracion({ averia, existente }) {
   const [puntaje, setPuntaje] = useState(0);
@@ -157,28 +157,28 @@ export default function FormularioValoracion({ averia, existente }) {
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
-        {!confirmando ? (
+        {!confirmando && (
           <div className="flex justify-end">
             <button type="submit" className={btn.primario}>
               Guardar valoración
             </button>
           </div>
-        ) : (
-          <div className="animar-entrada rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-            <p className="text-sm text-marca-900">
-              ¿Guardar la valoración de <strong>{averia.cliente}</strong>? Después no se podrá editar ni eliminar.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
-                <Icono nombre="check" className="h-4 w-4" />
-                {enviando ? "Guardando..." : "Sí, guardar"}
-              </button>
-              <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
-                Revisar datos
-              </button>
-            </div>
-          </div>
         )}
+
+        <PanelAnimado abierto={confirmando} className="rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+          <p className="text-sm text-marca-900">
+            ¿Guardar la valoración de <strong>{averia.cliente}</strong>? Después no se podrá editar ni eliminar.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
+              <Icono nombre="check" className="h-4 w-4" />
+              {enviando ? "Guardando..." : "Sí, guardar"}
+            </button>
+            <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
+              Revisar datos
+            </button>
+          </div>
+        </PanelAnimado>
       </div>
       <aside>{resumen}</aside>
     </form>

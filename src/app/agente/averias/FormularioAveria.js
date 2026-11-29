@@ -6,7 +6,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { buscarDuplicada, registrarAveria } from "./actions";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Avatar, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Avatar, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
 export default function FormularioAveria({ clientes, tipos, clienteInicial }) {
   const [clienteId, setClienteId] = useState(clienteInicial);
@@ -190,30 +190,30 @@ export default function FormularioAveria({ clientes, tipos, clienteInicial }) {
         {error && <Aviso tipo="error">{error}</Aviso>}
 
         {/* Acciones */}
-        {!confirmando ? (
+        {!confirmando && (
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
             {!clienteId && <p className="text-sm text-slate-500">Selecciona un cliente para habilitar el registro.</p>}
             <button type="submit" disabled={!clienteId} className={btn.primario}>
               Registrar avería
             </button>
           </div>
-        ) : (
-          <div className="animar-entrada rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-            <p className="text-sm text-marca-900">
-              ¿Confirmas el registro de la avería <strong>{tipo?.nombre}</strong> para{" "}
-              <strong>{cliente?.nombre_completo}</strong>?
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
-                <Icono nombre="check" className="h-4 w-4" />
-                {enviando ? "Registrando..." : "Sí, registrar"}
-              </button>
-              <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
-                Revisar datos
-              </button>
-            </div>
-          </div>
         )}
+
+        <PanelAnimado abierto={confirmando} className="rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+          <p className="text-sm text-marca-900">
+            ¿Confirmas el registro de la avería <strong>{tipo?.nombre}</strong> para{" "}
+            <strong>{cliente?.nombre_completo}</strong>?
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
+              <Icono nombre="check" className="h-4 w-4" />
+              {enviando ? "Registrando..." : "Sí, registrar"}
+            </button>
+            <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
+              Revisar datos
+            </button>
+          </div>
+        </PanelAnimado>
       </div>
 
       {/* Columna lateral: resumen */}

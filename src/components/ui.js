@@ -5,19 +5,19 @@ import Icono from "./Icono";
 
 // ---------- Clases de botones y campos ----------
 const BTN_BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "nexus-boton inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold focus-visible:ring-2 focus-visible:ring-marca-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 export const btn = {
-  primario: `${BTN_BASE} bg-marca-600 px-4 py-2.5 text-white shadow-sm hover:bg-marca-700`,
+  primario: `${BTN_BASE} nexus-boton-principal px-4 py-2.5`,
   secundario: `${BTN_BASE} border border-slate-300 bg-white px-4 py-2.5 text-slate-700 shadow-sm hover:bg-slate-50`,
   peligro: `${BTN_BASE} bg-red-600 px-4 py-2.5 text-white shadow-sm hover:bg-red-700`,
   peligroSuave: `${BTN_BASE} border border-red-200 bg-white px-3 py-1.5 text-red-700 hover:bg-red-50`,
-  chico: `${BTN_BASE} bg-marca-600 px-3 py-1.5 text-white shadow-sm hover:bg-marca-700`,
+  chico: `${BTN_BASE} nexus-boton-principal px-3 py-1.5`,
   chicoSecundario: `${BTN_BASE} border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:bg-slate-50`,
   enlace: "inline-flex items-center gap-1.5 text-sm font-medium text-marca-700 hover:text-marca-800",
 };
 
 export function campo(conError) {
-  return `mt-1.5 block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 focus:outline-none focus:ring-4 ${
+  return `nexus-campo mt-1.5 block w-full rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-4 ${
     conError
       ? "border-red-400 bg-red-50/40 focus:border-red-500 focus:ring-red-100"
       : "border-slate-300 focus:border-marca-500 focus:ring-marca-100"
@@ -26,7 +26,7 @@ export function campo(conError) {
 
 export function Etiqueta({ htmlFor, children, obligatorio, opcional }) {
   return (
-    <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
+    <label htmlFor={htmlFor} className="nexus-etiqueta block text-sm font-medium text-slate-700">
       {children}
       {obligatorio && <span className="ml-0.5 text-red-500">*</span>}
       {opcional && <span className="ml-1 font-normal text-slate-400">(opcional)</span>}
@@ -37,7 +37,7 @@ export function Etiqueta({ htmlFor, children, obligatorio, opcional }) {
 export function ErrorCampo({ children }) {
   if (!children) return null;
   return (
-    <p className="mt-1.5 flex items-center gap-1 text-sm text-red-600">
+    <p className="nexus-error-campo mt-1.5 flex items-center gap-1 text-sm text-red-600">
       <Icono nombre="alerta" className="h-4 w-4" />
       {children}
     </p>
@@ -47,64 +47,75 @@ export function ErrorCampo({ children }) {
 // ---------- Estructura de página ----------
 export function Encabezado({ titulo, descripcion, volver, acciones, etiqueta }) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+    <header className="nexus-portadilla encabezado-modulo">
+      <div className="nexus-portadilla-texto">
         {volver && (
-          <Link href={volver.href} className={`${btn.enlace} mb-3`}>
+          <Link href={volver.href} className="nexus-volver">
             <Icono nombre="atras" className="h-4 w-4" />
             {volver.texto}
           </Link>
         )}
         {etiqueta && (
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-marca-600">{etiqueta}</p>
+          <p className="nexus-portadilla-etiqueta">{etiqueta}</p>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{titulo}</h1>
-        {descripcion && <p className="mt-1 max-w-2xl text-sm text-slate-500">{descripcion}</p>}
+        <h1>{titulo}</h1>
+        {descripcion && <p className="nexus-portadilla-descripcion">{descripcion}</p>}
       </div>
-      {acciones && <div className="flex shrink-0 gap-2">{acciones}</div>}
-    </div>
+      {acciones && <div className="nexus-portadilla-acciones">{acciones}</div>}
+    </header>
   );
 }
 
 export function Tarjeta({ titulo, descripcion, icono, acciones, children, className = "", sinRelleno }) {
   return (
-    <section className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}>
+    <section className={`nexus-superficie ${className}`}>
       {(titulo || acciones) && (
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div className="flex items-start gap-3">
+        <header className="nexus-superficie-cabecera">
+          <div className="flex min-w-0 items-start gap-3">
             {icono && (
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-marca-50 text-marca-600">
+              <span className="nexus-icono">
                 <Icono nombre={icono} className="h-5 w-5" />
               </span>
             )}
             <div>
-              <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
-              {descripcion && <p className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
+              {titulo && <h2 className="text-base font-bold tracking-tight text-tinta">{titulo}</h2>}
+              {descripcion && <p className="mt-1 text-sm text-slate-600">{descripcion}</p>}
             </div>
           </div>
           {acciones}
         </header>
       )}
-      <div className={sinRelleno ? "" : "p-6"}>{children}</div>
+      <div className={sinRelleno ? "" : "p-4 sm:p-6"}>{children}</div>
     </section>
+  );
+}
+
+export function PanelAnimado({ abierto, className = "", children }) {
+  return (
+    <div className="orsted-panel" data-abierto={abierto} inert={!abierto} aria-hidden={!abierto}>
+      <div className="orsted-panel-recorte">
+        <div className={className}>{children}</div>
+      </div>
+    </div>
   );
 }
 
 // ---------- Tablas ----------
 export function Tabla({ columnas, children }) {
   return (
-    <div className="scroll-fino overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="nexus-tabla-scroll scroll-fino overflow-x-auto">
+      <table className="nexus-tabla w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50/70">
+          <tr>
             {columnas.map((c, i) => (
               <th
                 key={i}
-                className={`whitespace-nowrap px-6 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 ${
+                scope="col"
+                className={`whitespace-nowrap px-6 py-3 text-xs font-semibold uppercase tracking-wide ${
                   c.derecha ? "text-right" : ""
                 }`}
               >
-                {c.texto ?? c}
+                {c.texto === "" ? <span className="sr-only">Acciones</span> : (c.texto ?? c)}
               </th>
             ))}
           </tr>
@@ -136,7 +147,7 @@ const PUNTOS = {
 export function Insignia({ tono = "gris", punto, children }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${TONOS[tono]}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${TONOS[tono]}`}
     >
       {punto && <span className={`h-1.5 w-1.5 rounded-full ${PUNTOS[tono]}`} />}
       {children}
@@ -154,7 +165,7 @@ const AVISOS = {
 export function Aviso({ tipo = "info", titulo, children, acciones }) {
   const a = AVISOS[tipo];
   return (
-    <div role={tipo === "error" ? "alert" : "status"} className={`animar-entrada flex gap-3 rounded-xl border px-4 py-3 text-sm ${a.clase}`}>
+    <div role={tipo === "error" ? "alert" : "status"} className={`nexus-aviso animar-entrada flex gap-3 rounded-xl border px-4 py-3 text-sm ${a.clase}`}>
       <Icono nombre={a.icono} className="mt-0.5 h-5 w-5 shrink-0" />
       <div className="flex-1">
         {titulo && <p className="font-semibold">{titulo}</p>}
@@ -167,12 +178,12 @@ export function Aviso({ tipo = "info", titulo, children, acciones }) {
 
 export function Vacio({ icono = "info", titulo, children }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+    <div className="nexus-vacio flex flex-col items-center justify-center px-6 py-12 text-center">
+      <span className="nexus-vacio-icono">
         <Icono nombre={icono} className="h-6 w-6" />
       </span>
-      <p className="mt-4 font-medium text-slate-900">{titulo}</p>
-      {children && <p className="mt-1 max-w-sm text-sm text-slate-500">{children}</p>}
+      <p className="mt-4 text-base font-bold text-tinta">{titulo}</p>
+      {children && <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">{children}</p>}
     </div>
   );
 }
@@ -218,12 +229,12 @@ export function Metrica({ etiqueta, valor, tono = "gris", icono }) {
     rojo: "text-red-600 bg-red-50",
   }[tono];
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+    <div className="nexus-metrica nexus-superficie flex items-center gap-4 p-4">
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${color}`}>
         <Icono nombre={icono} className="h-5 w-5" />
       </span>
       <div>
-        <p className="text-2xl font-semibold leading-none text-slate-900">{valor}</p>
+        <p className="text-2xl font-bold leading-none tracking-tight text-tinta tabular-nums">{valor}</p>
         <p className="mt-1 text-xs font-medium text-slate-500">{etiqueta}</p>
       </div>
     </div>

@@ -2,7 +2,7 @@
 // No requiere registrar una avería ni llenar formularios.
 import Link from "next/link";
 import Icono from "@/components/Icono";
-import { Encabezado, Tarjeta, Aviso, btn } from "@/components/ui";
+import { Encabezado, Aviso, btn } from "@/components/ui";
 
 const PROBLEMAS = [
   {
@@ -53,10 +53,15 @@ export default function ClienteAutoatencion() {
         descripcion="Prueba estos pasos sencillos antes de reportar. No necesitas registrar nada para verlos."
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {PROBLEMAS.map((p) => (
-          <Tarjeta key={p.titulo} titulo={p.titulo} icono={p.icono}>
-            <ol className="space-y-3">
+      <div className="grid gap-3">
+        {PROBLEMAS.map((p, indice) => (
+          <details key={p.titulo} name="problemas-frecuentes" open={indice === 0} className="nexus-superficie nexus-acordeon">
+            <summary>
+              <span className="nexus-icono"><Icono nombre={p.icono} /></span>
+              <span>{p.titulo}</span>
+              <Icono nombre="chevron" />
+            </summary>
+            <ol className="nexus-acordeon-pasos space-y-3">
               {p.pasos.map((paso, i) => (
                 <li key={i} className="flex gap-3 text-sm text-slate-700">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-marca-50 text-xs font-semibold text-marca-700">
@@ -66,7 +71,7 @@ export default function ClienteAutoatencion() {
                 </li>
               ))}
             </ol>
-          </Tarjeta>
+          </details>
         ))}
       </div>
 

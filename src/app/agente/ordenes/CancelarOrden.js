@@ -2,7 +2,7 @@
 
 // HU08 · Cancelar orden (JOJO-83 interfaz, JOJO-86 frontend) — Sneider Araneda
 // Botón + ventana que pide el motivo (obligatorio) y la confirmación antes de cancelar.
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelarOrden } from "./actions";
 import Icono from "@/components/Icono";
@@ -13,7 +13,7 @@ const CANCELABLES = ["Pendiente", "Asignada"];
 
 export default function CancelarOrden({ orden }) {
   const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
+  const ventana = useRef(null);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState(null);
   const [aviso, setAviso] = useState(null);
@@ -30,7 +30,7 @@ export default function CancelarOrden({ orden }) {
     }
     setMotivo("");
     setError(null);
-    setAbierto(true);
+    ventana.current.showModal();
   }
 
   function confirmar() {
@@ -45,7 +45,7 @@ export default function CancelarOrden({ orden }) {
         setError(r.error);
         return;
       }
-      setAbierto(false);
+      ventana.current?.close();
       router.push(`/agente/ordenes?cancelada=${encodeURIComponent(r.codigo)}`);
       router.refresh();
     });
@@ -53,7 +53,7 @@ export default function CancelarOrden({ orden }) {
 
   return (
     <div className="text-right">
-      <button type="button" onClick={abrir} className={btn.peligroSuave}>
+      <button type="button" onClick={abrir} className={btn.peligroSuave} aria-haspopup={CANCELABLES.includes(orden.estado) ? "dialog" : undefined}>
         Cancelar
       </button>
 
@@ -64,66 +64,64 @@ export default function CancelarOrden({ orden }) {
         </p>
       )}
 
-      {abierto && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 text-left backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`titulo-cancelar-${orden.id}`}
-        >
-          <div className="animar-entrada w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex gap-4 p-6">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
-                <Icono nombre="alerta" className="h-6 w-6" />
-              </span>
-              <div className="flex-1">
-                <h2 id={`titulo-cancelar-${orden.id}`} className="text-lg font-semibold text-slate-900">
-                  Cancelar la orden <span className="tabular-nums">{orden.codigo}</span>
-                </h2>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-                  {orden.averia?.cliente?.nombre_completo} · Estado actual: <EstadoOrden estado={orden.estado} />
-                </p>
+      <dialog
+        ref={ventana}
+        className="orsted-ventana orsted-confirmacion"
+        aria-labelledby={`titulo-cancelar-${orden.id}`}
+        onCancel={(evento) => {
+          if (enviando) evento.preventDefault();
+        }}
+      >
+        <div className="flex gap-4 p-6">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
+            <Icono nombre="alerta" className="h-6 w-6" />
+          </span>
+          <div className="flex-1">
+            <h2 id={`titulo-cancelar-${orden.id}`} className="text-lg font-semibold text-slate-900">
+              Cancelar la orden <span className="tabular-nums">{orden.codigo}</span>
+            </h2>
+            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
+              {orden.averia?.cliente?.nombre_completo} · Estado actual: <EstadoOrden estado={orden.estado} />
+            </p>
 
-                {orden.estado === "Asignada" && orden.tecnico && (
-                  <div className="mt-4">
-                    <Aviso tipo="alerta">
-                      Se notificará la cancelación al técnico {orden.tecnico.nombre_completo}.
-                    </Aviso>
-                  </div>
-                )}
-
-                <div className="mt-4">
-                  <Etiqueta htmlFor={`motivo-${orden.id}`} obligatorio>
-                    Motivo de la cancelación
-                  </Etiqueta>
-                  <textarea
-                    id={`motivo-${orden.id}`}
-                    value={motivo}
-                    onChange={(e) => {
-                      setMotivo(e.target.value);
-                      if (error) setError(null);
-                    }}
-                    rows={3}
-                    placeholder="Ej.: El cliente informa que el servicio volvió a funcionar."
-                    className={campo(error)}
-                  />
-                  <ErrorCampo>{error}</ErrorCampo>
-                </div>
-
-                <p className="mt-4 text-sm font-medium text-slate-700">¿Seguro que deseas cancelar esta orden?</p>
+            {orden.estado === "Asignada" && orden.tecnico && (
+              <div className="mt-4">
+                <Aviso tipo="alerta">
+                  Se notificará la cancelación al técnico {orden.tecnico.nombre_completo}.
+                </Aviso>
               </div>
+            )}
+
+            <div className="mt-4">
+              <Etiqueta htmlFor={`motivo-${orden.id}`} obligatorio>
+                Motivo de la cancelación
+              </Etiqueta>
+              <textarea
+                id={`motivo-${orden.id}`}
+                value={motivo}
+                onChange={(e) => {
+                  setMotivo(e.target.value);
+                  if (error) setError(null);
+                }}
+                rows={3}
+                placeholder="Ej.: El cliente informa que el servicio volvió a funcionar."
+                className={campo(error)}
+              />
+              <ErrorCampo>{error}</ErrorCampo>
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
-              <button type="button" onClick={() => setAbierto(false)} disabled={enviando} className={btn.secundario}>
-                Volver
-              </button>
-              <button type="button" onClick={confirmar} disabled={enviando} className={btn.peligro}>
-                {enviando ? "Cancelando..." : "Sí, cancelar orden"}
-              </button>
-            </div>
+
+            <p className="mt-4 text-sm font-medium text-slate-700">¿Seguro que deseas cancelar esta orden?</p>
           </div>
         </div>
-      )}
+        <div className="flex justify-end gap-2 border-t border-slate-100 bg-slate-50 px-6 py-4">
+          <button type="button" onClick={() => ventana.current.close()} disabled={enviando} className={btn.secundario}>
+            Volver
+          </button>
+          <button type="button" onClick={confirmar} disabled={enviando} className={btn.peligro}>
+            {enviando ? "Cancelando..." : "Sí, cancelar orden"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }
