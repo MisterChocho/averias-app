@@ -74,7 +74,7 @@ export default async function GerenteTiempos({ searchParams }) {
               <p className="ed-nota">de atención por orden cerrada</p>
             </div>
             <div className="ed-meta-der">
-              <p className="ed-estado" data-cumple={cumple}>{cumple ? "Meta cumplida" : "Meta en camino"}</p>
+              <p className="ed-estado" data-cumple={cumple}>{cumple ? "Meta cumplida" : reduccion !== null && reduccion > 0 ? "Meta en camino" : "Meta no alcanzada"}</p>
               <div className="ed-progreso" aria-hidden="true">
                 <span style={{ width: `${Math.min(100, Math.max(0, ((reduccion ?? 0) / META_REDUCCION) * 100))}%` }} />
               </div>
