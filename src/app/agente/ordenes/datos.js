@@ -11,31 +11,39 @@ export async function listarOrdenes() {
 
   const { data, error } = await supabase
     .from("ordenes")
-    .select(`
-      id,
+    
+.select(`
+  id,
+  codigo,
+  estado,
+  fecha_registro,
+  direccion_atencion,
+  telefono_contacto,
+  horario_preferido,
+  motivo_cancelacion,
+  fecha_cancelacion,
+  fecha_visita,
+  franja,
+  zona_id,
+  zona:zonas (
+    id,
+    nombre,
+    activa
+  ),
+  averia:averias (
+    codigo,
+    descripcion,
+    tipo:tipos_averia (nombre),
+    cliente:clientes (
       codigo,
-      estado,
-      fecha_registro,
-      direccion_atencion,
-      telefono_contacto,
-      horario_preferido,
-      motivo_cancelacion,
-      fecha_cancelacion,
-      fecha_visita,
-      franja,
-      averia:averias (
-        codigo,
-        descripcion,
-        tipo:tipos_averia (nombre),
-        cliente:clientes (
-          codigo,
-          nombre_completo
-        )
-      ),
-      tecnico:tecnicos (
-        nombre_completo
-      )
-    `)
+      nombre_completo
+    )
+  ),
+  tecnico:tecnicos (
+    nombre_completo
+  )
+`)
+
     .order("fecha_registro", {
       ascending: false,
     });
