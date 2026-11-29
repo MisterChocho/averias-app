@@ -37,6 +37,8 @@ export async function listarMisOrdenes() {
         estado,
         fecha_registro,
         fecha_programada,
+        fecha_visita,
+        franja,
         horario_preferido,
         direccion_atencion,
         motivo_cancelacion,

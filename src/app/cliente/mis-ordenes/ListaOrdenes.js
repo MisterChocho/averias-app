@@ -4,9 +4,25 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelarMiOrden, calificarOrden } from "./actions";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Insignia, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Insignia, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
 const TONO = { Pendiente: "ambar", Asignada: "azul", "En atención": "violeta", Cerrada: "verde", Cancelada: "gris" };
+const ETAPAS = ["Pendiente", "Asignada", "En atención", "Cerrada"];
+
+function ProgresoOrden({ estado }) {
+  const actual = ETAPAS.indexOf(estado);
+  if (actual === -1) return null;
+
+  return (
+    <ol className="nexus-etapas" aria-label="Progreso de la orden">
+      {ETAPAS.map((etapa, indice) => (
+        <li key={etapa} data-alcanzada={indice <= actual} aria-current={indice === actual ? "step" : undefined}>
+          {etapa}
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 function fecha(f) {
   if (!f) return null;
@@ -63,10 +79,12 @@ function Orden({ o }) {
         <Insignia tono={TONO[o.estado] || "gris"} punto>{o.estado}</Insignia>
       </div>
 
-      <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+      <ProgresoOrden estado={o.estado} />
+
+      <dl className="mt-5 grid gap-4 sm:grid-cols-3">
         <Dato
           etiqueta="Fecha de atención"
-          valor={o.fecha_programada ? fecha(o.fecha_programada) : "Por programar"}
+          valor={o.fecha_visita ? `${fecha(o.fecha_visita)}${o.franja ? ` · ${o.franja}` : ""}` : "Por programar"}
           icono="reloj"
         />
         <Dato etiqueta="Horario preferido" valor={o.horario_preferido || "—"} />
@@ -102,8 +120,8 @@ function Orden({ o }) {
         </div>
       )}
 
-      {modo === "cancelar" && (
-        <div className="animar-entrada mt-5 space-y-3 rounded-2xl border border-red-200 bg-red-50/50 p-5">
+      {puedeCancelar && (
+        <PanelAnimado abierto={modo === "cancelar"} className="mt-5 space-y-3 rounded-2xl border border-red-200 bg-red-50/50 p-5">
           <p className="text-sm text-red-800">¿Seguro que deseas cancelar la orden {o.codigo}? Esta acción no se puede deshacer.</p>
           <div>
             <Etiqueta htmlFor={`m-${o.id}`} obligatorio>Motivo</Etiqueta>
@@ -117,15 +135,15 @@ function Orden({ o }) {
             </button>
             <button type="button" onClick={() => setModo(null)} disabled={enviando} className={btn.secundario}>Volver</button>
           </div>
-        </div>
+        </PanelAnimado>
       )}
 
-      {modo === "calificar" && (
-        <div className="animar-entrada mt-5 space-y-3 rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+      {puedeCalificar && (
+        <PanelAnimado abierto={modo === "calificar"} className="mt-5 space-y-3 rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
           <p className="text-sm text-marca-900">¿Cómo fue la atención?</p>
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setPuntaje(n)} aria-label={`${n} estrellas`}>
+              <button key={n} type="button" onClick={() => setPuntaje(n)} aria-label={`${n} ${n === 1 ? "estrella" : "estrellas"}`} aria-pressed={n === puntaje} className="nexus-estrella">
                 <Icono nombre="estrella" className={`h-8 w-8 ${n <= puntaje ? "text-amber-500" : "text-slate-300"}`} />
               </button>
             ))}
@@ -142,7 +160,7 @@ function Orden({ o }) {
             </button>
             <button type="button" onClick={() => setModo(null)} disabled={enviando} className={btn.secundario}>Volver</button>
           </div>
-        </div>
+        </PanelAnimado>
       )}
     </Tarjeta>
   );

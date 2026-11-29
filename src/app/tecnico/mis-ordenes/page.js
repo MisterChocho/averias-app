@@ -4,6 +4,7 @@ import Link from "next/link";
 import { listarMisOrdenes } from "./actions";
 import EstadoOrden from "@/app/agente/ordenes/EstadoOrden";
 import Icono from "@/components/Icono";
+import { textoVisita } from "@/lib/visita";
 import { Encabezado, Tarjeta, Aviso, Vacio, Dato, Insignia, btn } from "@/components/ui";
 
 function fecha(valor) {
@@ -71,7 +72,12 @@ export default async function TecnicoMisOrdenes({ searchParams }) {
                 <div className="sm:col-span-2">
                   <Dato etiqueta="Descripción" valor={o.averia?.descripcion} />
                 </div>
-                <Dato etiqueta="Horario preferido" valor={o.horario_preferido} icono="reloj" />
+                <Dato
+                  etiqueta="Visita programada"
+                  valor={textoVisita(o.fecha_visita, o.franja) || "Sin programar"}
+                  icono="reloj"
+                />
+                <Dato etiqueta="Horario preferido" valor={o.horario_preferido} />
                 <Dato etiqueta="Asignada" valor={fecha(o.fecha_asignacion)} />
               </dl>
               <div className="mt-5 flex flex-wrap justify-end gap-2">

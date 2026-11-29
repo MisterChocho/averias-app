@@ -51,6 +51,18 @@ export default function FilaCapacidad({ tecnico, minimo, maximo }) {
         <Insignia tono={lleno ? "rojo" : "azul"}>
           {tecnico.activas} {tecnico.activas === 1 ? "activa" : "activas"}
         </Insignia>
+        <div className="nexus-cupo">
+          <meter
+            className="nexus-medidor"
+            min={0}
+            max={tecnico.limite}
+            value={Math.min(tecnico.activas, tecnico.limite)}
+            aria-label={`Capacidad de ${tecnico.nombre}`}
+            aria-valuetext={`${tecnico.activas} de ${tecnico.limite} órdenes activas`}
+            data-lleno={lleno}
+          />
+          <span>{tecnico.activas}/{tecnico.limite}</span>
+        </div>
         {lleno && <p className="mt-1 text-xs text-red-600">En su límite: no puede tomar más órdenes.</p>}
       </td>
       <td className="px-6 py-4">

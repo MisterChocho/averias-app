@@ -1,0 +1,175 @@
+.orsted-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  min-width: 0;
+  opacity: 0;
+}
+
+.orsted-panel[data-abierto="false"] {
+  contain: inline-size;
+}
+
+.orsted-panel[data-abierto="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.orsted-panel-recorte {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.orsted-confirmacion {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100% - 2rem), 32rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  margin: auto;
+  border: 1px solid #d1e3eb;
+  border-radius: 1rem;
+  background: white;
+  color: var(--color-tinta);
+  text-align: left;
+  box-shadow: 0 1.5rem 4rem #04152359;
+}
+
+.orsted-confirmacion::backdrop {
+  background: #061a2cb0;
+}
+
+.nexus-campo:focus-visible {
+  box-shadow: 0 0 0 3px #4ebacc3d;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.marco-app, .acceso, .nexus-sesion) :where(button, a[href], summary, input, select, textarea) {
+    transition:
+      background-color 120ms,
+      border-color 120ms,
+      box-shadow 120ms,
+      color 120ms,
+      opacity 120ms,
+      scale 110ms var(--nexus-salida),
+      translate 120ms var(--nexus-salida);
+  }
+
+  :where(.marco-app, .acceso, .nexus-sesion) :is(button, a[href], summary):not(:disabled, [aria-disabled="true"]):active {
+    scale: 0.975;
+  }
+
+  .nexus-buscador-resultados button {
+    transition: background-color 120ms, border-color 120ms, scale 110ms var(--nexus-salida);
+  }
+
+  input[type="file"]::file-selector-button {
+    transition: background-color 120ms, color 120ms;
+  }
+
+  .orsted-panel {
+    translate: 0 -0.2rem;
+    transition: grid-template-rows 180ms var(--nexus-salida), opacity 130ms, translate 180ms var(--nexus-salida);
+  }
+
+  .orsted-panel[data-abierto="true"] {
+    translate: 0;
+  }
+
+  .orsted-ventana[open] {
+    animation: orsted-aparecer 180ms var(--nexus-salida);
+  }
+
+  .orsted-ventana[open]::backdrop {
+    animation: orsted-velo 130ms ease-out;
+  }
+}
+
+@supports (transition-behavior: allow-discrete) and (overlay: auto) {
+  @media (prefers-reduced-motion: no-preference) {
+    .orsted-ventana {
+      opacity: 0;
+      translate: 0 0.35rem;
+      scale: 0.985;
+      pointer-events: none;
+      transition:
+        opacity 130ms,
+        translate 180ms var(--nexus-salida),
+        scale 180ms var(--nexus-salida),
+        display 180ms allow-discrete,
+        overlay 180ms allow-discrete;
+    }
+
+    .orsted-ventana::backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 130ms, display 180ms allow-discrete, overlay 180ms allow-discrete;
+    }
+
+    .orsted-ventana[open],
+    .orsted-ventana[open]::backdrop {
+      opacity: 1;
+      animation: none;
+      pointer-events: auto;
+    }
+
+    .orsted-ventana[open] {
+      translate: none;
+      scale: 1;
+      pointer-events: auto;
+    }
+
+    @starting-style {
+      .orsted-ventana[open] {
+        opacity: 0;
+        translate: 0 0.35rem;
+        scale: 0.985;
+      }
+
+      .orsted-ventana[open]::backdrop {
+        opacity: 0;
+      }
+    }
+  }
+}
+
+@supports (transition-behavior: allow-discrete) and (interactivity: inert) {
+  @media (prefers-reduced-motion: no-preference) and (max-width: 63.999rem) {
+    .navegacion-enlaces {
+      opacity: 0;
+      translate: 0 -0.25rem;
+      interactivity: inert;
+      transition: opacity 110ms, translate 150ms var(--nexus-salida), display 150ms allow-discrete;
+    }
+
+    .navegacion-enlaces[data-abierto="true"] {
+      opacity: 1;
+      translate: none;
+      interactivity: auto;
+      animation: none;
+    }
+
+    @starting-style {
+      .navegacion-enlaces[data-abierto="true"] {
+        opacity: 0;
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.marco-app, .acceso, .nexus-sesion) :where(button, a[href], summary, input, select, textarea) {
+    transition-duration: 0s !important;
+  }
+}
+
+@keyframes orsted-aparecer {
+  from { opacity: 0; translate: 0 0.35rem; scale: 0.985; }
+  to { opacity: 1; translate: none; scale: 1; }
+}
+
+@keyframes orsted-velo {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+

@@ -1,0 +1,109 @@
+/* Módulos del gerente (embudo, tiempos, digitalización, reportes): filtros, embudo y gráfico. */
+.gerencia-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  align-items: end;
+  gap: 0.9rem;
+}
+.gerencia-filtros-acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.gerencia-metricas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+/* Embudo */
+.gerencia-embudo { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.gerencia-etapa {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 11rem) 1fr 3.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #d6e5ed;
+  border-radius: 0.85rem;
+  background: white;
+  color: var(--color-tinta);
+  text-decoration: none;
+}
+.gerencia-etapa:is(:hover, :focus-visible) { border-color: #4bb6c6; background: #edf8fa; }
+.gerencia-etapa[aria-current="true"] {
+  border-color: #14869a;
+  background: #e3f4f7;
+  box-shadow: inset 3px 0 #14869a;
+}
+.gerencia-etapa-nombre { font-size: 0.875rem; font-weight: 650; }
+.gerencia-etapa-barra { height: 0.6rem; overflow: hidden; border-radius: 1rem; background: #e2edf2; }
+.gerencia-etapa-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #14869a, #61d1de);
+  transform-origin: left center;
+}
+.gerencia-etapa-cant { text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 40rem) {
+  .gerencia-etapa { grid-template-columns: 1fr 3rem; }
+  .gerencia-etapa-barra { order: 3; grid-column: 1 / -1; }
+}
+
+/* Gráfico */
+.gerencia-grafico { margin: 0; }
+.gerencia-grafico svg { display: block; width: 100%; height: auto; }
+.gerencia-rejilla { stroke: #dbe8ee; stroke-width: 1; }
+.gerencia-eje { fill: #496277; font-size: 11px; font-variant-numeric: tabular-nums; }
+.gerencia-eje-meta { fill: #07596b; font-weight: 700; }
+.gerencia-linea-meta { stroke: #07596b; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.gerencia-barra-svg { fill: #14869a; }
+.gerencia-barra-vacia { fill: #d6e5ed; }
+
+.gerencia-leyenda { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.75rem; font-size: 0.8rem; color: #496277; }
+.gerencia-leyenda i { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.35rem; border-radius: 0.2rem; background: #14869a; vertical-align: -0.05rem; }
+.gerencia-leyenda i.meta { height: 0; border-top: 2px dashed #07596b; border-radius: 0; background: none; }
+
+/* Etapas de tiempo */
+.gerencia-tiempo { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr 5rem; align-items: center; gap: 0.9rem; padding: 0.55rem 0; font-size: 0.875rem; }
+.gerencia-tiempo + .gerencia-tiempo { border-top: 1px solid #e6eff4; }
+.gerencia-tiempo-barra { height: 0.55rem; overflow: hidden; border-radius: 1rem; background: #e2edf2; }
+.gerencia-tiempo-barra > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #14869a, #61d1de); transform-origin: left center; }
+.gerencia-tiempo-valor { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Botón de carga de los filtros */
+.gerencia-giro {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid #ffffff66;
+  border-top-color: white;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gerencia-etapa {
+    transition: border-color 140ms, background-color 140ms, translate 160ms var(--nexus-salida);
+    animation: gerencia-entrada 380ms var(--nexus-salida) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+  .gerencia-etapa:hover { translate: 2px 0; }
+  .gerencia-etapa-barra > span,
+  .gerencia-tiempo-barra > span {
+    animation: gerencia-trazo 620ms var(--nexus-salida) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms + 120ms);
+  }
+  .gerencia-tiempo { animation: gerencia-entrada 380ms var(--nexus-salida) backwards; animation-delay: calc(var(--i, 0) * 55ms); }
+  .gerencia-barra-svg {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: gerencia-crecer 560ms var(--nexus-salida) backwards;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+  .gerencia-linea-meta { animation: gerencia-aparecer 700ms 300ms ease-out backwards; }
+  .gerencia-giro { animation: gerencia-gira 700ms linear infinite; }
+}
+
+@keyframes gerencia-entrada { from { opacity: 0; translate: 0 0.5rem; } }
+@keyframes gerencia-trazo { from { transform: scaleX(0); } }
+@keyframes gerencia-crecer { from { transform: scaleY(0); } }
+@keyframes gerencia-aparecer { from { opacity: 0; } }
+@keyframes gerencia-gira { to { rotate: 360deg; } }

@@ -5,6 +5,7 @@ import { listarOrdenes, listarAveriasSinOrden } from "./datos";
 import EstadoOrden from "./EstadoOrden";
 import CancelarOrden from "./CancelarOrden";
 import Icono from "@/components/Icono";
+import { textoVisita } from "@/lib/visita";
 import { Encabezado, Tarjeta, Tabla, Aviso, Vacio, Metrica, Insignia, btn } from "@/components/ui";
 
 function fecha(valor) {
@@ -121,7 +122,7 @@ export default async function AgenteOrdenes({ searchParams }) {
         ) : ordenes.length === 0 ? (
           <Vacio icono="ordenes" titulo="Todavía no hay órdenes registradas" />
         ) : (
-          <Tabla columnas={["Orden", "Cliente", "Tipo", "Estado", "Técnico", "Registro", { texto: "", derecha: true }]}>
+          <Tabla columnas={["Orden", "Cliente", "Tipo", "Estado", "Técnico", "Visita", "Registro", { texto: "", derecha: true }]}>
             {ordenes.map((o) => (
               <tr key={o.id} className="align-top transition hover:bg-slate-50">
                 <td className="whitespace-nowrap px-6 py-3.5">
@@ -140,6 +141,9 @@ export default async function AgenteOrdenes({ searchParams }) {
                 </td>
                 <td className="px-6 py-3.5 text-slate-600">
                   {o.tecnico?.nombre_completo || <span className="text-slate-400">Sin asignar</span>}
+                </td>
+                <td className="whitespace-nowrap px-6 py-3.5 text-slate-600">
+                  {textoVisita(o.fecha_visita, o.franja) || <span className="text-slate-400">Sin programar</span>}
                 </td>
                 <td className="whitespace-nowrap px-6 py-3.5 text-slate-500">{fecha(o.fecha_registro)}</td>
                 <td className="px-6 py-3.5">

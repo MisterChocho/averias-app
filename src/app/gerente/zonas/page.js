@@ -2,6 +2,7 @@
 // El gerente asigna o reasigna zonas a cada técnico y ve el historial de cambios.
 import { listarZonasYTecnicos } from "./actions";
 import EditorZonas from "./EditorZonas";
+import CatalogoZonas from "./CatalogoZonas";
 import { Encabezado, Tarjeta, Tabla, Aviso, Vacio } from "@/components/ui";
 
 function fecha(valor) {
@@ -21,7 +22,14 @@ export default async function GerenteZonas() {
 
       {!res.ok ? (
         <Aviso tipo="error">{res.error}</Aviso>
-      ) : res.tecnicos.length === 0 ? (
+      ) : (
+        <>
+          {/* HU26 · catálogo de zonas */}
+          <CatalogoZonas zonas={res.zonas} tecnicos={res.tecnicos} />
+        </>
+      )}
+
+      {res.ok && (res.tecnicos.length === 0 ? (
         <Tarjeta sinRelleno>
           <Vacio icono="tecnicos" titulo="Aún no hay técnicos">
             Da de alta técnicos en la sección «Técnicos» para poder asignarles zonas.
@@ -51,7 +59,7 @@ export default async function GerenteZonas() {
             )}
           </Tarjeta>
         </>
-      )}
+      ))}
     </div>
   );
 }

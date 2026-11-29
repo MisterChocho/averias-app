@@ -1,117 +1,122 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { iniciarSesion } from "./actions";
 import Icono from "@/components/Icono";
-import { btn, campo } from "@/components/ui";
+import MarcaOrsted, { NOMBRE_MARCA } from "@/components/MarcaOrsted";
 
-const PUNTOS = [
-  { icono: "clientes", texto: "Atención al cliente y registro de averías en un solo flujo" },
-  { icono: "ordenes", texto: "Órdenes para técnicos con seguimiento de estado" },
-  { icono: "grafico", texto: "Indicadores para la gerencia de operaciones" },
-];
+function permiteMovimiento(pointerType) {
+  return pointerType === "mouse" && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+}
+
+function moverReflejo({ currentTarget, clientX, clientY, pointerType }) {
+  if (!permiteMovimiento(pointerType)) return;
+
+  const { left, top } = currentTarget.getBoundingClientRect();
+  currentTarget.style.setProperty("--luz-x", `${clientX - left}px`);
+  currentTarget.style.setProperty("--luz-y", `${clientY - top}px`);
+}
+
+function moverAccion({ currentTarget, clientX, clientY, pointerType }) {
+  if (!permiteMovimiento(pointerType)) return;
+
+  const { left, top, width, height } = currentTarget.getBoundingClientRect();
+  currentTarget.style.setProperty("--accion-x", `${((clientX - left) / width - 0.5) * 10}px`);
+  currentTarget.style.setProperty("--accion-y", `${((clientY - top) / height - 0.5) * 6}px`);
+}
+
+function centrarAccion({ currentTarget }) {
+  currentTarget.style.removeProperty("--accion-x");
+  currentTarget.style.removeProperty("--accion-y");
+}
 
 export default function LoginPage() {
   const [estado, accion, cargando] = useActionState(iniciarSesion, { error: null });
+  const [claveVisible, setClaveVisible] = useState(false);
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
-      {/* Panel de marca */}
-      <section className="relative hidden overflow-hidden bg-tinta p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-marca-600/30 blur-3xl" />
-        <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-marca-500/20 blur-3xl" />
+    <main className="acceso">
+      <div className="acceso-marca">
+        <div className="acceso-portada" onPointerMove={moverReflejo}>
+          <span className="acceso-senal" aria-hidden="true" />
+          <span className="acceso-reflejo" aria-hidden="true" />
+          <div className="acceso-portada-interior marco-ancho">
+            <MarcaOrsted className="acceso-logotipo" principal />
 
-        <div className="relative flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-marca-500 to-marca-700">
-            <Icono nombre="rayo" className="h-5 w-5" strokeWidth={2} />
-          </span>
-          <span className="text-lg font-semibold">Orsted Averías</span>
-        </div>
-
-        <div className="relative max-w-md">
-          <h2 className="text-4xl font-semibold leading-tight tracking-tight">
-            Resuelve más averías desde el primer contacto.
-          </h2>
-          <p className="mt-4 text-slate-400">
-            Sistema de gestión de técnicos y órdenes de servicio para el call center y el equipo de campo.
-          </p>
-          <ul className="mt-10 space-y-4">
-            {PUNTOS.map((p) => (
-              <li key={p.texto} className="flex items-center gap-3 text-sm text-slate-300">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-marca-200">
-                  <Icono nombre={p.icono} className="h-5 w-5" />
+            <div>
+              <h1 className="acceso-titular">
+                <span className="sr-only">Atención técnica</span>
+                <span className="acceso-titular-linea" aria-hidden="true">Atención</span>
+                <span className="acceso-titular-linea acceso-titular-acento" aria-hidden="true">
+                  {Array.from("técnica", (letra, posicion) => (
+                    <span key={posicion} style={{ "--separacion": posicion - 3 }}>{letra}</span>
+                  ))}
                 </span>
-                {p.texto}
-              </li>
-            ))}
-          </ul>
+              </h1>
+              <p className="acceso-bajada">Gestión de averías y órdenes de servicio.</p>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <p className="relative text-xs text-slate-500">© 2026 Orsted Corp. Todos los derechos reservados.</p>
-      </section>
-
-      {/* Formulario */}
-      <section className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-sm">
-          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-marca-500 to-marca-700 text-white">
-              <Icono nombre="rayo" className="h-5 w-5" strokeWidth={2} />
-            </span>
-            <span className="text-lg font-semibold text-slate-900">Orsted Averías</span>
+      <section className="acceso-panel" aria-labelledby="acceso-titulo">
+        <div className="acceso-contenido">
+          <div className="acceso-intro">
+            <h2 id="acceso-titulo">Inicia sesión</h2>
+            <p>Accede con tu cuenta de {NOMBRE_MARCA}.</p>
           </div>
 
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Inicia sesión</h1>
-          <p className="mt-1 text-sm text-slate-500">Ingresa con la cuenta que te asignó tu supervisor.</p>
-
-          <form action={accion} className="mt-8 space-y-5">
-            <div>
-              <label htmlFor="correo" className="block text-sm font-medium text-slate-700">
-                Correo electrónico
-              </label>
-              <div className="relative">
-                <Icono nombre="correo" className="pointer-events-none absolute left-3 top-1/2 mt-0.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="correo"
-                  name="correo"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="nombre@empresa.com"
-                  required
-                  className={`${campo(false)} pl-9`}
-                />
+          <div className="acceso-credenciales">
+            <form action={accion} aria-busy={cargando} className="acceso-form">
+              <div>
+                <label htmlFor="correo">Correo electrónico</label>
+                <div className="acceso-campo">
+                  <input id="correo" name="correo" type="email" autoComplete="username" required />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label htmlFor="clave" className="block text-sm font-medium text-slate-700">
-                Contraseña
-              </label>
-              <div className="relative">
-                <Icono nombre="candado" className="pointer-events-none absolute left-3 top-1/2 mt-0.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="clave"
-                  name="clave"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  required
-                  className={`${campo(false)} pl-9`}
-                />
+              <div>
+                <label htmlFor="clave">Contraseña</label>
+                <div className="acceso-campo">
+                  <input
+                    id="clave"
+                    name="clave"
+                    type={claveVisible ? "text" : "password"}
+                    autoComplete="current-password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="acceso-ver-clave"
+                    aria-controls="clave"
+                    aria-label={claveVisible ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    onClick={() => setClaveVisible((visible) => !visible)}
+                  >
+                    <Icono nombre={claveVisible ? "ojoCerrado" : "ojo"} />
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {estado?.error && (
-              <p className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
-                <Icono nombre="alerta" className="h-4 w-4 shrink-0" />
-                {estado.error}
-              </p>
-            )}
+              <button
+                type="submit"
+                disabled={cargando}
+                className="acceso-ingresar"
+                onPointerMove={moverAccion}
+                onPointerLeave={centrarAccion}
+              >
+                <span className="acceso-accion">
+                  {cargando ? "Ingresando…" : "Ingresar"}
+                  {cargando ? <span className="acceso-espera" aria-hidden="true" /> : <Icono nombre="flecha" />}
+                </span>
+              </button>
 
-            <button type="submit" disabled={cargando} className={`${btn.primario} w-full py-3`}>
-              {cargando ? "Ingresando..." : "Ingresar"}
-              {!cargando && <Icono nombre="flecha" className="h-4 w-4" />}
-            </button>
-          </form>
+              {estado?.error && (
+                <p role="alert" className="acceso-error"><Icono nombre="alerta" />{estado.error}</p>
+              )}
+            </form>
+
+            <p className="acceso-ayuda">¿Problemas de acceso? Contacta a tu administrador.</p>
+          </div>
         </div>
       </section>
     </main>

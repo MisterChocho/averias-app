@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { guardarZonas } from "./actions";
 import { Tarjeta, Aviso, Insignia, btn } from "@/components/ui";
+import Icono from "@/components/Icono";
 
 function TarjetaTecnico({ tecnico, zonas }) {
   const router = useRouter();
@@ -54,7 +55,10 @@ function TarjetaTecnico({ tecnico, zonas }) {
       }
     >
       <div className="flex flex-wrap gap-2">
-        {zonas.map((z) => {
+        {zonas
+          // Una zona desactivada solo se muestra si el técnico ya la tiene (para poder quitársela)
+          .filter((z) => z.activa !== false || tecnico.zonaIds.includes(z.id))
+          .map((z) => {
           const activa = elegidas.includes(z.id);
           return (
             <button
@@ -63,13 +67,11 @@ function TarjetaTecnico({ tecnico, zonas }) {
               onClick={() => alternar(z.id)}
               aria-pressed={activa}
               disabled={enviando}
-              className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                activa
-                  ? "border-marca-600 bg-marca-600 text-white shadow-sm"
-                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
+              className="nexus-zona"
             >
+              <Icono nombre={activa ? "check" : "mas"} />
               {z.nombre}
+              {z.activa === false && <span className="ml-1 text-xs opacity-70">(desactivada)</span>}
             </button>
           );
         })}

@@ -5,8 +5,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { registrarOrden } from "../actions";
+import { FRANJAS, hoyLima, validarVisita } from "@/lib/visita";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Avatar, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Avatar, Dato, Insignia, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
 const TELEFONO_VALIDO = /^9[0-9]{8}$/;
 
@@ -17,7 +18,10 @@ export default function FormularioOrden({ datos }) {
   const [direccion, setDireccion] = useState(valoresIniciales.direccion);
   const [telefono, setTelefono] = useState(valoresIniciales.telefono);
   const [horario, setHorario] = useState("");
+  const [fecha, setFecha] = useState("");
+  const [franja, setFranja] = useState("");
   const [errores, setErrores] = useState({});
+  const errVisita = errores.visita || errores.fechaVisita || errores.franja;
   const [error, setError] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
   const [enviando, startTransition] = useTransition();
@@ -26,6 +30,8 @@ export default function FormularioOrden({ datos }) {
     const e = {};
     if (!direccion.trim()) e.direccion = "La dirección de atención es obligatoria.";
     if (!TELEFONO_VALIDO.test(telefono.replace(/\s+/g, ""))) e.telefono = "El teléfono debe tener 9 dígitos y empezar con 9.";
+    const v = validarVisita(fecha, franja);
+    if (v) e.visita = v;
     setErrores(e);
     return Object.keys(e).length === 0;
   }
@@ -38,7 +44,7 @@ export default function FormularioOrden({ datos }) {
 
   function guardar() {
     startTransition(async () => {
-      const r = await registrarOrden({ averiaId: averia.id, direccion, telefono, horario });
+      const r = await registrarOrden({ averiaId: averia.id, direccion, telefono, horario, fecha, franja });
       if (!r.ok) {
         setConfirmando(false);
         setError(r.error);
@@ -97,34 +103,70 @@ export default function FormularioOrden({ datos }) {
               />
               <p className="mt-1.5 text-xs text-slate-500">Cuándo prefiere el cliente que lo visite el técnico.</p>
             </div>
+
+            {/* HU25 · Programar la visita */}
+            <div>
+              <Etiqueta htmlFor="fecha" opcional>
+                Fecha de visita
+              </Etiqueta>
+              <input
+                id="fecha"
+                type="date"
+                min={hoyLima()}
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+                className={campo(errores.visita)}
+              />
+            </div>
+            <div>
+              <Etiqueta htmlFor="franja" opcional>
+                Franja horaria
+              </Etiqueta>
+              <select
+                id="franja"
+                value={franja}
+                onChange={(e) => setFranja(e.target.value)}
+                className={campo(errores.visita)}
+              >
+                <option value="">Sin programar</option>
+                {FRANJAS.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <ErrorCampo>{errores.visita}</ErrorCampo>
+            </div>
           </div>
         </Tarjeta>
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
-        {!confirmando ? (
+        {!confirmando && (
           <div className="flex justify-end">
             <button type="submit" className={btn.primario}>
               Registrar orden
             </button>
           </div>
-        ) : (
-          <div className="animar-entrada rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-            <p className="text-sm text-marca-900">
-              ¿Confirmas el registro de la orden para <strong>{cliente?.nombre_completo}</strong> en{" "}
-              <strong>{direccion}</strong>?
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
-                <Icono nombre="check" className="h-4 w-4" />
-                {enviando ? "Registrando..." : "Sí, registrar"}
-              </button>
-              <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
-                Revisar datos
-              </button>
-            </div>
-          </div>
         )}
+
+        <PanelAnimado abierto={confirmando} className="rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+          <p className="text-sm text-marca-900">
+            ¿Confirmas el registro de la orden para <strong>{cliente?.nombre_completo}</strong> en{" "}
+            <strong>{direccion}</strong>?
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={guardar} disabled={enviando} className={btn.primario}>
+              <Icono nombre="check" className="h-4 w-4" />
+              {enviando ? "Registrando..." : "Sí, registrar"}
+            </button>
+            <button type="button" onClick={() => setConfirmando(false)} disabled={enviando} className={btn.secundario}>
+              Revisar datos
+            </button>
+          </div>
+        </PanelAnimado>
       </div>
 
       {/* Datos heredados de la avería: solo lectura */}

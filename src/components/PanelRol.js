@@ -1,44 +1,76 @@
-// Página de bienvenida de cada rol: muestra sus módulos.
 import Link from "next/link";
 import { MENUS } from "@/lib/menus";
 import Icono from "./Icono";
 import { Encabezado } from "./ui";
 
-function saludo() {
-  const hora = Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Lima" }));
-  return hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
-}
+const PANELES = {
+  agente: {
+    titulo: "Mesa de atención",
+    descripcion: "Encuentra al cliente, registra el incidente y coordina la orden de servicio.",
+    principal: "/agente/clientes",
+    tareas: "Atención al cliente",
+  },
+  gerente: {
+    titulo: "Operaciones",
+    descripcion: "Organiza la cobertura y la capacidad del equipo técnico.",
+    principal: "/gerente/tecnicos",
+    tareas: "Equipo y cobertura",
+  },
+  tecnico: {
+    titulo: "Servicio en campo",
+    descripcion: "Atiende tus órdenes asignadas y consulta el trabajo disponible en tu zona.",
+    principal: "/tecnico/mis-ordenes",
+    tareas: "Órdenes de servicio",
+  },
+  cliente: {
+    titulo: "Soporte técnico",
+    descripcion: "Reporta un problema con tu servicio o consulta el estado de una atención en curso.",
+    principal: "/cliente/reportar",
+    tareas: "¿Qué necesitas hacer?",
+  },
+};
 
 export default function PanelRol({ perfil }) {
-  const menu = MENUS[perfil.rol] || [];
-  const nombre = (perfil.nombre_completo || perfil.correo).split(" ")[0];
+  const panel = PANELES[perfil.rol];
+  const menu = MENUS[perfil.rol];
+  const destacado = menu.find((item) => item.href === panel.principal);
+  const tareas = menu.filter((item) => item !== destacado && !item.pendiente);
+  if (destacado) tareas.unshift(destacado);
+  const pendientes = menu.filter((item) => item.pendiente);
 
   return (
-    <div className="space-y-8">
-      <Encabezado
-        etiqueta="Panel principal"
-        titulo={`${saludo()}, ${nombre}`}
-        descripcion="Elige un módulo para empezar."
-      />
+    <div className="panel-rol">
+      <Encabezado titulo={panel.titulo} descripcion={panel.descripcion} />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        {menu.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="group relative flex flex-col rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:border-marca-200 hover:shadow-lg hover:shadow-marca-900/5"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-marca-50 text-marca-600 transition group-hover:bg-marca-600 group-hover:text-white">
-              <Icono nombre={item.icono} className="h-5 w-5" />
-            </span>
-            <span className="mt-5 text-base font-semibold text-slate-900">{item.label}</span>
-            <span className="mt-1 flex-1 text-sm text-slate-500">{item.descripcion}</span>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-marca-600">
-              Abrir módulo
-              <Icono nombre="flecha" className="h-4 w-4 transition group-hover:translate-x-0.5" />
-            </span>
-          </Link>
-        ))}
+      <div className="panel-contenido">
+        <section aria-labelledby="panel-tareas">
+          <h2 id="panel-tareas">{panel.tareas}</h2>
+          <ul className="panel-lista">
+            {tareas.map((item, indice) => (
+              <li key={item.href} style={{ "--turno-tarea": Math.min(indice, 5) }}>
+                <Link href={item.href} className="panel-tarea" data-principal={item === destacado}>
+                  <Icono nombre={item.icono} className="panel-tarea-icono" />
+                  <span className="panel-tarea-texto">
+                    <span>{item.label}</span>
+                    <span>{item.descripcion}</span>
+                  </span>
+                  <Icono nombre="flecha" className="panel-tarea-flecha" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {pendientes.length > 0 && (
+          <section className="panel-pendientes" aria-labelledby="panel-pendientes">
+            <h2 id="panel-pendientes">Indicadores y reportes <span>En preparación</span></h2>
+            <ul>
+              {pendientes.map(({ href, label }) => (
+                <li key={href}><Link href={href}>{label}</Link></li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
