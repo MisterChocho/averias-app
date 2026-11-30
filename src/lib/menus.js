@@ -13,7 +13,7 @@ export const MENUS = {
     { href: "/gerente/tecnicos", icono: "tecnicos", label: "Técnicos", hu: ["HU09"], sprint: 2,
       descripcion: "Dar de alta técnicos y gestionar su estado." },
     { href: "/gerente/zonas", icono: "zonas", label: "Zonas", hu: ["HU10"], sprint: 2,
-      descripcion: "Asignar zonas de cobertura a cada técnico." },
+      descripcion: "Mantener el catálogo de zonas y asignarlas a cada técnico." },
     { href: "/gerente/capacidad", icono: "grafico", label: "Capacidad", hu: ["HU11"], sprint: 2,
       descripcion: "Definir el máximo de órdenes simultáneas por técnico." },
     { href: "/gerente/embudo", icono: "grafico", label: "Embudo", hu: ["HU20"], sprint: 3,
@@ -24,6 +24,8 @@ export const MENUS = {
       descripcion: "Resueltas en primer contacto frente a enviadas a campo (meta 90%)." },
     { href: "/gerente/reportes", icono: "reporte", label: "Reportes", hu: ["HU23"], sprint: 3,
       descripcion: "Exportar el reporte de averías a Excel o CSV." },
+    { href: "/gerente/historial", icono: "libro", label: "Historial", hu: ["HU29"], sprint: 3,
+      descripcion: "Ver quién cambió qué y cuándo en una orden." },
   ],
   tecnico: [
     { href: "/tecnico/disponibles", icono: "ordenes", label: "Órdenes disponibles", hu: ["HU24"], sprint: 2,
@@ -38,5 +40,7 @@ export const MENUS = {
       descripcion: "Reportar una avería en línea." },
     { href: "/cliente/mis-ordenes", icono: "ordenes", label: "Mis órdenes", hu: ["HU17", "HU18", "HU19"], sprint: 3,
       descripcion: "Ver el estado, la fecha de atención, cancelar y calificar." },
+    { href: "/cliente/avisos", icono: "correo", label: "Avisos", hu: ["HU27"], sprint: 3,
+      descripcion: "Avisos cuando tu orden cambia de estado." },
   ],
 };

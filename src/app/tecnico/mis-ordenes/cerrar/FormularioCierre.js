@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cerrarOrden } from "./actions";
 import EstadoOrden from "@/app/agente/ordenes/EstadoOrden";
 import Icono from "@/components/Icono";
-import { Tarjeta, Aviso, Dato, Etiqueta, btn } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Dato, Etiqueta, btn } from "@/components/ui";
 
 const MAX_FOTOS = 5;
 const MAX_MB = 5;
@@ -20,6 +20,7 @@ function fecha(valor) {
 export default function FormularioCierre({ orden, atenciones }) {
   const router = useRouter();
   const inputRef = useRef(null);
+  const urlsFotos = useRef(new Set());
   const [fotos, setFotos] = useState([]); // [{ archivo, url }]
   const [error, setError] = useState(null);
   const [errorFotos, setErrorFotos] = useState(null);
@@ -29,8 +30,12 @@ export default function FormularioCierre({ orden, atenciones }) {
 
   // Libera las vistas previas al salir
   useEffect(() => {
-    return () => fotos.forEach((f) => URL.revokeObjectURL(f.url));
-  }, [fotos]);
+    const urls = urlsFotos.current;
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
 
   function elegir(ev) {
     setErrorFotos(null);
@@ -49,25 +54,22 @@ export default function FormularioCierre({ orden, atenciones }) {
         setErrorFotos(`«${a.name}» pesa más de ${MAX_MB} MB.`);
         continue;
       }
-      validas.push({ archivo: a, url: URL.createObjectURL(a) });
-    }
-    setFotos((prev) => {
-      const total = [...prev, ...validas];
-      if (total.length > MAX_FOTOS) {
+      if (fotos.length + validas.length >= MAX_FOTOS) {
         setErrorFotos(`Máximo ${MAX_FOTOS} fotografías.`);
-        total.slice(MAX_FOTOS).forEach((f) => URL.revokeObjectURL(f.url));
-        return total.slice(0, MAX_FOTOS);
+        break;
       }
-      return total;
-    });
+      const url = URL.createObjectURL(a);
+      urlsFotos.current.add(url);
+      validas.push({ archivo: a, url });
+    }
+    setFotos((prev) => [...prev, ...validas]);
   }
 
-  function quitar(i) {
+  function quitar(url) {
     setConfirmando(false);
-    setFotos((prev) => {
-      URL.revokeObjectURL(prev[i].url);
-      return prev.filter((_, k) => k !== i);
-    });
+    URL.revokeObjectURL(url);
+    urlsFotos.current.delete(url);
+    setFotos((prev) => prev.filter((foto) => foto.url !== url));
   }
 
   function pedirConfirmacion(ev) {
@@ -123,10 +125,11 @@ export default function FormularioCierre({ orden, atenciones }) {
       <div className="space-y-6 lg:col-span-2">
         <Tarjeta titulo="Evidencia fotográfica" descripcion={`Obligatoria: de 1 a ${MAX_FOTOS} fotos (máx. ${MAX_MB} MB cada una).`} icono="documento">
           <div className="space-y-4">
-            <div>
-              <Etiqueta htmlFor="fotos" obligatorio>
-                Fotografías
-              </Etiqueta>
+            <div className="nexus-adjuntos">
+              <div className="nexus-adjuntos-cabecera">
+                <Etiqueta htmlFor="fotos" obligatorio>Fotografías</Etiqueta>
+                <span>{fotos.length} de {MAX_FOTOS}</span>
+              </div>
               <input
                 ref={inputRef}
                 id="fotos"
@@ -148,12 +151,12 @@ export default function FormularioCierre({ orden, atenciones }) {
             {fotos.length > 0 && (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {fotos.map((f, i) => (
-                  <li key={f.url} className="relative overflow-hidden rounded-xl border border-slate-200">
+                  <li key={f.url} className="nexus-miniatura relative overflow-hidden rounded-xl border border-slate-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f.url} alt={`Evidencia ${i + 1}`} className="h-28 w-full object-cover" />
                     <button
                       type="button"
-                      onClick={() => quitar(i)}
+                      onClick={() => quitar(f.url)}
                       disabled={ocupado}
                       aria-label={`Quitar foto ${i + 1}`}
                       className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-slate-700 shadow hover:bg-white"
@@ -169,29 +172,29 @@ export default function FormularioCierre({ orden, atenciones }) {
 
         {error && <Aviso tipo="error">{error}</Aviso>}
 
-        {!confirmando ? (
+        {!confirmando && (
           <div className="flex justify-end">
             <button type="submit" disabled={ocupado} className={btn.primario}>
               Cerrar orden
             </button>
           </div>
-        ) : (
-          <div className="animar-entrada rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-            <p className="text-sm text-marca-900">
-              ¿Cerrar la orden <strong>{orden.codigo}</strong> con {fotos.length}{" "}
-              {fotos.length === 1 ? "fotografía" : "fotografías"}? Pasará a «Cerrada» y no podrás modificarla.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={cerrar} disabled={ocupado} className={btn.primario}>
-                <Icono nombre="check" className="h-4 w-4" />
-                {subiendo ? "Subiendo fotos..." : guardando ? "Cerrando..." : "Sí, cerrar orden"}
-              </button>
-              <button type="button" onClick={() => setConfirmando(false)} disabled={ocupado} className={btn.secundario}>
-                Revisar
-              </button>
-            </div>
-          </div>
         )}
+
+        <PanelAnimado abierto={confirmando} className="rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
+          <p className="text-sm text-marca-900">
+            ¿Cerrar la orden <strong>{orden.codigo}</strong> con {fotos.length}{" "}
+            {fotos.length === 1 ? "fotografía" : "fotografías"}? Pasará a «Cerrada» y no podrás modificarla.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={cerrar} disabled={ocupado} className={btn.primario}>
+              <Icono nombre="check" className="h-4 w-4" />
+              {subiendo ? "Subiendo fotos..." : guardando ? "Cerrando..." : "Sí, cerrar orden"}
+            </button>
+            <button type="button" onClick={() => setConfirmando(false)} disabled={ocupado} className={btn.secundario}>
+              Revisar
+            </button>
+          </div>
+        </PanelAnimado>
       </div>
 
       <aside className="space-y-6">

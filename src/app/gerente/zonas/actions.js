@@ -16,7 +16,10 @@ export async function listarZonasYTecnicos() {
   const supabase = await createClient();
 
   const [zonasRes, tecnicosRes, historialRes] = await Promise.all([
-    supabase.from("zonas").select("id, nombre").order("nombre", { ascending: true }),
+    supabase
+  .from("zonas")
+  .select("id, nombre, activa")
+  .order("nombre", { ascending: true }),
     supabase
       .from("tecnicos")
       .select("id, nombre_completo, estado, tecnico_zonas ( zona_id )")

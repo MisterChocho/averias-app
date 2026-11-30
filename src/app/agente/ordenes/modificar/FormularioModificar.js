@@ -5,6 +5,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { modificarOrden } from "./actions";
+import { FRANJAS, hoyLima, validarVisita } from "@/lib/visita";
 import EstadoOrden from "../EstadoOrden";
 import { Tarjeta, Aviso, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
@@ -14,11 +15,18 @@ export default function FormularioModificar({ orden }) {
   const router = useRouter();
   const [direccion, setDireccion] = useState(orden.direccion || "");
   const [telefono, setTelefono] = useState(orden.telefono || "");
+  const [fecha, setFecha] = useState(orden.fechaVisita || "");
+  const [franja, setFranja] = useState(orden.franja || "");
   const [errores, setErrores] = useState({});
+  const errVisita = errores.visita || errores.fechaVisita || errores.franja;
   const [error, setError] = useState(null);
   const [enviando, startTransition] = useTransition();
 
-  const hayCambios = direccion.trim() !== (orden.direccion || "") || telefono !== (orden.telefono || "");
+  const hayCambios =
+    direccion.trim() !== (orden.direccion || "") ||
+    telefono !== (orden.telefono || "") ||
+    fecha !== (orden.fechaVisita || "") ||
+    franja !== (orden.franja || "");
 
   function guardar(ev) {
     ev.preventDefault();
@@ -27,12 +35,19 @@ export default function FormularioModificar({ orden }) {
     const e = {};
     if (!direccion.trim()) e.direccion = "La dirección de atención es obligatoria.";
     if (!TELEFONO_VALIDO.test(telefono)) e.telefono = "El teléfono debe tener 9 dígitos y empezar con 9.";
+    // La fecha solo se exige futura si la persona la cambió
+    if (fecha !== (orden.fechaVisita || "")) {
+      const v = validarVisita(fecha, franja);
+      if (v) e.visita = v;
+    } else if (!fecha !== !franja) {
+      e.visita = "Indica la fecha y la franja horaria de la visita.";
+    }
     setErrores(e);
     if (Object.keys(e).length) return;
     if (!hayCambios) return setError("No hay cambios para guardar. Modifica al menos un dato.");
 
     startTransition(async () => {
-      const r = await modificarOrden({ ordenId: orden.id, direccion, telefono });
+      const r = await modificarOrden({ ordenId: orden.id, direccion, telefono, fechaVisita: fecha, franja });
       if (!r.ok) {
         setErrores(r.errores || {});
         return setError(r.error);
@@ -45,7 +60,7 @@ export default function FormularioModificar({ orden }) {
   return (
     <form onSubmit={guardar} className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-6 lg:col-span-2">
-        <Tarjeta titulo="Datos editables" descripcion="Solo se pueden cambiar la dirección y el teléfono." icono="ubicacion">
+        <Tarjeta titulo="Datos editables" descripcion="Puedes cambiar la dirección, el teléfono y la visita programada." icono="ubicacion">
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Etiqueta htmlFor="direccion" obligatorio>
@@ -72,6 +87,42 @@ export default function FormularioModificar({ orden }) {
                 className={campo(errores.telefono)}
               />
               <ErrorCampo>{errores.telefono}</ErrorCampo>
+            </div>
+
+            {/* HU25 · Fecha y franja de la visita */}
+            <div>
+              <Etiqueta htmlFor="fecha" opcional>
+                Fecha de visita
+              </Etiqueta>
+              <input
+                id="fecha"
+                type="date"
+                min={orden.fecha && orden.fecha < hoyLima() ? orden.fecha : hoyLima()}
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+                className={campo(errVisita)}
+              />
+            </div>
+            <div>
+              <Etiqueta htmlFor="franja" opcional>
+                Franja horaria
+              </Etiqueta>
+              <select
+                id="franja"
+                value={franja}
+                onChange={(e) => setFranja(e.target.value)}
+                className={campo(errVisita)}
+              >
+                <option value="">Sin programar</option>
+                {FRANJAS.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <ErrorCampo>{errVisita}</ErrorCampo>
             </div>
           </div>
         </Tarjeta>

@@ -76,12 +76,14 @@ export async function obtenerDatosParaOrden(averiaId) {
       descripcion: averia.descripcion,
       estado: averia.estado,
     },
-    cliente: averia.cliente,
-    // Valores por defecto editables del formulario
-    valoresIniciales: {
-      direccion: averia.cliente?.direccion || "",
-      telefono: averia.cliente?.telefono || "",
-      horario: "",
+       cliente: averia.cliente,
+       // Valores por defecto editables del formulario
+       valoresIniciales: {
+     direccion: averia.cliente?.direccion || "",
+     telefono: averia.cliente?.telefono || "",
+     horario: "",
+     fechaVisita: "",
+     franja: "",
     },
   };
 }
@@ -89,33 +91,107 @@ export async function obtenerDatosParaOrden(averiaId) {
 // ---------------------------------------------------------------------
 // HU06 · Registrar orden de avería
 // ---------------------------------------------------------------------
-export async function registrarOrden({ averiaId, direccion, telefono, horario } = {}) {
+
+export async function registrarOrden({
+  averiaId,
+  direccion,
+  telefono,
+  horario,
+  fechaVisita,
+  franja,
+} = {}) {
   await requireRol("agente");
 
   const dir = String(direccion || "").trim();
   const tel = String(telefono || "").replace(/\s+/g, "");
 
-  // Validaciones rápidas (la base de datos vuelve a validarlas)
+  const fecha = fechaVisita || null;
+  const turno = franja || null;
+
   const errores = {};
-  if (!averiaId) errores.averia = "Selecciona una avería.";
-  if (!dir) errores.direccion = "La dirección de atención es obligatoria.";
-  if (!TELEFONO_VALIDO.test(tel)) errores.telefono = "El teléfono debe tener 9 dígitos y empezar con 9.";
+
+  if (!averiaId) {
+    errores.averia = "Selecciona una avería.";
+  }
+
+  if (!dir) {
+    errores.direccion =
+      "La dirección de atención es obligatoria.";
+  }
+
+  if (!TELEFONO_VALIDO.test(tel)) {
+    errores.telefono =
+      "El teléfono debe tener 9 dígitos y empezar con 9.";
+  }
+
+  // HU25: validar fecha y franja.
+  if (Boolean(fecha) !== Boolean(turno)) {
+    errores.fechaVisita =
+      "Elige la fecha y la franja de la visita.";
+  }
+
+  if (turno && !["Mañana", "Tarde"].includes(turno)) {
+    errores.franja =
+      "La franja debe ser Mañana o Tarde.";
+  }
+
+  if (fecha) {
+    const hoy = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Lima",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+
+    if (fecha < hoy) {
+      errores.fechaVisita =
+        "La fecha de visita no puede ser anterior a hoy.";
+    }
+  }
+
   if (Object.keys(errores).length) {
-    return { ok: false, error: "Revisa los campos marcados.", errores };
+    return {
+      ok: false,
+      error: Object.values(errores)[0],
+      errores,
+    };
   }
 
   const supabase = await createClient();
-  const { data: codigo, error } = await supabase.rpc("registrar_orden", {
-    p_averia_id: averiaId,
-    p_direccion: dir,
-    p_telefono: tel,
-    p_horario: horario ? String(horario).trim() : null,
-  });
 
-  if (error) return { ok: false, error: mensajeDeError(error, "No se pudo registrar la orden.") };
+  const { data: codigo, error } = await supabase.rpc(
+    "registrar_orden",
+    {
+      p_averia_id: averiaId,
+      p_direccion: dir,
+      p_telefono: tel,
+      p_horario: horario
+        ? String(horario).trim()
+        : null,
+      p_fecha_visita: fecha,
+      p_franja: turno,
+    }
+  );
+
+  if (error) {
+    return {
+      ok: false,
+      error: mensajeDeError(
+        error,
+        "No se pudo registrar la orden."
+      ),
+    };
+  }
 
   revalidatePath("/agente/ordenes");
-  return { ok: true, codigo, mensaje: `Orden ${codigo} registrada correctamente.` };
+  revalidatePath("/tecnico/mis-ordenes");
+  revalidatePath("/cliente/mis-ordenes");
+
+  return {
+    ok: true,
+    codigo,
+    mensaje: `Orden ${codigo} registrada correctamente.`,
+  };
 }
 
 // ---------------------------------------------------------------------
