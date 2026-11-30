@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { cargarTiposAveria, registrarAveriaCliente } from "@/app/cliente/reportar/actions";
 import { calificarOrden, cancelarOrdenCliente, listarMisOrdenes } from "@/app/cliente/mis-ordenes/actions";
-import { cargarCita } from "@/app/cliente/mis-ordenes/id/actions";
+import { cargarCita } from "@/app/cliente/mis-ordenes/[id]/actions";
 import { calificarServicio, listarCalificaciones } from "@/app/cliente/calificaciones/actions";
 
 beforeEach(() => {

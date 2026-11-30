@@ -35,40 +35,51 @@ describe("fechaLima", () => {
 });
 
 describe("consultarEmbudo (HU20)", () => {
-  const cliente = { nombre_completo: "Ana", zonas: { nombre: "Centro" } };
-  it("une averías y órdenes en una sola lista por etapa", async () => {
-    falso.tabla("averias", { data: [
-      { id: 1, codigo: "AV-1", estado: "Reportada", fecha_registro: "f", clientes: cliente, tipos_averia: { nombre: "Fibra" }, ordenes: [] },
-      { id: 2, codigo: "AV-2", estado: "Resuelta", fecha_registro: "f", clientes: cliente, tipos_averia: { nombre: "Fibra" }, ordenes: [] },
-      { id: 3, codigo: "AV-3", estado: "Resuelta", fecha_registro: "f", clientes: cliente, tipos_averia: { nombre: "Fibra" }, ordenes: [{ id: "o9" }] },
-    ], error: null });
-    falso.tabla("ordenes", { data: [
-      { id: "o1", codigo: "OR-1", estado: "Cerrada", fecha_registro: "f", tecnicos: { nombre_completo: "Luis" }, averias: { clientes: cliente, tipos_averia: { nombre: "Cable" } } },
-      { id: "o2", codigo: "OR-2", estado: "Asignada", fecha_registro: "f", tecnicos: null, averias: { clientes: cliente, tipos_averia: { nombre: "Cable" } } },
+  const fila = (id, etapa, extra = {}) => ({ averia_id: id, etapa, orden_codigo: null, averia_codigo: `AV-${id}`, cliente: "Ana", zona: "Centro", tipo: "Fibra", tecnico: null, fecha_registro: "f", ...extra });
+  it("arma una fila por avería con su etapa, usando la función embudo_atencion", async () => {
+    falso.rpc("embudo_atencion", { data: [
+      fila(1, "Reportada"),
+      fila(2, "Cerrada/Resuelta"),
+      fila(3, "Cerrada/Resuelta", { orden_codigo: "OR-1", tecnico: "Luis" }),
+      fila(4, "Asignada", { orden_codigo: "OR-2" }),
     ], error: null });
     const r = await consultarEmbudo({});
     expect(r.ok).toBe(true);
-    // la avería resuelta que ya tiene orden no se cuenta dos veces
-    expect(r.filas.map((f) => f.codigo).sort()).toEqual(["AV-1", "AV-2", "OR-1", "OR-2"]);
-    const por = Object.fromEntries(r.filas.map((f) => [f.codigo, f]));
-    expect(por["AV-2"]).toMatchObject({ etapa: "Cerrada/Resuelta", abierta: false });
-    expect(por["OR-1"]).toMatchObject({ etapa: "Cerrada/Resuelta", abierta: false, tecnico: "Luis", zona: "Centro" });
-    expect(por["OR-2"]).toMatchObject({ etapa: "Asignada", abierta: true });
+    expect(r.filas).toHaveLength(4);
+    const por = Object.fromEntries(r.filas.map((f) => [f.id, f]));
+    expect(por[1]).toMatchObject({ origen: "Avería", etapa: "Reportada", abierta: true, averia: "AV-1", orden: null });
+    expect(por[2]).toMatchObject({ origen: "Avería", etapa: "Cerrada/Resuelta", abierta: false });
+    expect(por[3]).toMatchObject({ origen: "Orden", orden: "OR-1", tecnico: "Luis", zona: "Centro", abierta: false });
+    expect(por[4]).toMatchObject({ origen: "Orden", etapa: "Asignada", estado: "Asignada", abierta: true });
   });
-  it("aplica el rango de fechas en hora de Lima y los filtros", async () => {
-    falso.tabla("averias", { data: [], error: null });
-    falso.tabla("ordenes", { data: [], error: null });
+  it("envía el rango de fechas y los filtros a la función de la base de datos", async () => {
+    falso.rpc("embudo_atencion", { data: [], error: null });
     await consultarEmbudo({ desde: "2026-11-01", hasta: "2026-11-30", zona: 3, tipo: 2 });
-    const pasos = falso.llamadasA("averias")[0].pasos;
-    expect(pasos).toContainEqual(["gte", ["fecha_registro", "2026-11-01T00:00:00-05:00"]]);
-    expect(pasos).toContainEqual(["lte", ["fecha_registro", "2026-11-30T23:59:59.999-05:00"]]);
-    expect(pasos).toContainEqual(["eq", ["tipo_averia_id", 2]]);
-    expect(pasos).toContainEqual(["eq", ["clientes.zona_id", 3]]);
+    const llamada = falso.llamadasA("embudo_atencion")[0];
+    expect(llamada.args).toEqual({ p_desde: "2026-11-01", p_hasta: "2026-11-30", p_zona_id: 3, p_tipo_id: 2 });
+    expect(llamada.pasos).toContainEqual(["range", [0, 999]]);
+  });
+  it("sin filtros envía todo como nulo", async () => {
+    falso.rpc("embudo_atencion", { data: [], error: null });
+    await consultarEmbudo({});
+    expect(falso.llamadasA("embudo_atencion")[0].args).toEqual({ p_desde: null, p_hasta: null, p_zona_id: null, p_tipo_id: null });
+  });
+  it("pide por páginas de 1000 para que el total no quede recortado", async () => {
+    const pagina1 = Array.from({ length: 1000 }, (_, i) => fila(i + 1, "Pendiente"));
+    const pagina2 = Array.from({ length: 5 }, (_, i) => fila(2000 + i, "Pendiente"));
+    falso.rpc("embudo_atencion", [{ data: pagina1, error: null }, { data: pagina2, error: null }]);
+    const r = await consultarEmbudo({});
+    expect(r.filas).toHaveLength(1005);
+    const rangos = falso.llamadas.filter((l) => l.destino === "embudo_atencion").flatMap((l) => l.pasos.map((p) => p[1]));
+    expect(rangos).toEqual([[0, 999], [1000, 1999]]);
   });
   it("si falla, mensaje claro", async () => {
-    falso.tabla("averias", { data: null, error: { message: "m" } });
-    falso.tabla("ordenes", { data: [], error: null });
+    falso.rpc("embudo_atencion", { data: null, error: { code: "X1", message: "m" } });
     expect(await consultarEmbudo({})).toEqual({ ok: false, error: MENSAJE_ERROR });
+  });
+  it("si la regla de negocio rechaza la consulta, muestra su mensaje", async () => {
+    falso.rpc("embudo_atencion", { data: null, error: { code: "P0001", message: "El rango de fechas no es válido." } });
+    expect(await consultarEmbudo({})).toEqual({ ok: false, error: "El rango de fechas no es válido." });
   });
 });
 

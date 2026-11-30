@@ -45,9 +45,16 @@ export const clienteFalso = {
     return cadena(tabla, siguiente(falso.tablas[tabla]) ?? { data: [], error: null });
   },
   rpc(nombre, args) {
-    falso.llamadas.push({ tipo: "rpc", destino: nombre, args });
-    const r = siguiente(falso.rpcs[nombre]);
-    return Promise.resolve(r ?? { data: null, error: null });
+    const llamada = { tipo: "rpc", destino: nombre, args, pasos: [] };
+    falso.llamadas.push(llamada);
+    // la respuesta se entrega al esperar el resultado (await); .range(desde, hasta) solo se registra
+    const consulta = {
+      range(desde, hasta) { llamada.pasos.push(["range", [desde, hasta]]); return consulta; },
+      then(res, rej) {
+        return Promise.resolve(siguiente(falso.rpcs[nombre]) ?? { data: null, error: null }).then(res, rej);
+      },
+    };
+    return consulta;
   },
   storage: {
     from: (bucket) => ({
