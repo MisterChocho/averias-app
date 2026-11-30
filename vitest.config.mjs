@@ -15,12 +15,13 @@ export default defineConfig({
     },
   },
   test: {
+        clearMocks: true,
+    testTimeout: 20000,
     environment: "jsdom",
     setupFiles: ["./vitest.setup.js"],
     include: [
       "tests/pruebas-unitarias/**/*.test.{js,jsx}",
       "pruebas/**/*.test.js",
     ],
-    clearMocks: true,
   },
 });

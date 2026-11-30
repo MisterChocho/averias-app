@@ -29,7 +29,7 @@ export default async function ClienteMisOrdenes() {
         </Aviso>
       ) : res.ordenes.length === 0 ? (
         <Tarjeta>
-          <Vacio icono="ordenes" titulo="Aún no tienes órdenes">
+          <Vacio icono="ordenes" titulo="Aún no tienes órdenes.">
             Cuando reportes una avería que requiera técnico, aparecerá aquí.
           </Vacio>
         </Tarjeta>

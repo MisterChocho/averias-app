@@ -19,8 +19,8 @@ export default function FormularioReporte({ tipos }) {
     e.preventDefault();
     setError(null);
     const er = {};
-    if (!tipoId) er.tipo = "Selecciona el tipo de problema";
-    if (!descripcion.trim()) er.descripcion = "Cuéntanos qué está pasando";
+    if (!tipoId) er.tipo = "Elige el tipo de avería.";
+    if (!descripcion.trim()) er.descripcion = "Describe la avería.";
     setErrores(er);
     if (Object.keys(er).length) return;
 

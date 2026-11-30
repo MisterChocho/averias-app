@@ -40,6 +40,8 @@ export const MENUS = {
       descripcion: "Reportar una avería en línea." },
     { href: "/cliente/mis-ordenes", icono: "ordenes", label: "Mis órdenes", hu: ["HU17", "HU18", "HU19"], sprint: 3,
       descripcion: "Ver el estado, la fecha de atención, cancelar y calificar." },
+    { href: "/cliente/calificaciones", icono: "estrella", label: "Calificaciones", hu: ["HU19"], sprint: 3,
+      descripcion: "Calificar el servicio de tus órdenes cerradas." },
     { href: "/cliente/avisos", icono: "correo", label: "Avisos", hu: ["HU27"], sprint: 3,
       descripcion: "Avisos cuando tu orden cambia de estado." },
   ],

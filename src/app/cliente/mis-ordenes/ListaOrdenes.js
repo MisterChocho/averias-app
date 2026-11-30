@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { cancelarMiOrden, calificarOrden } from "./actions";
 import Icono from "@/components/Icono";
 import { PanelAnimado, Tarjeta, Aviso, Insignia, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
@@ -38,6 +39,7 @@ function Orden({ o }) {
   const [comentario, setComentario] = useState("");
   const [errores, setErrores] = useState({});
   const [error, setError] = useState(null);
+  const [exito, setExito] = useState(null);
   const [enviando, startTransition] = useTransition();
 
   const cal = Array.isArray(o.calificaciones) ? o.calificaciones[0] : o.calificaciones;
@@ -49,15 +51,17 @@ function Orden({ o }) {
   function terminar(r) {
     if (!r.ok) {
       if (r.errores) setErrores(r.errores);
-      if (r.error) setError(r.error);
+      else if (r.error) setError(r.error);
       return;
     }
+    if (r.mensaje) setExito(r.mensaje);
     setModo(null);
     router.refresh();
   }
 
   function cancelar() {
     setError(null);
+    setExito(null);
     setErrores({});
     startTransition(async () => terminar(await cancelarMiOrden({ ordenId: o.id, motivo })));
   }
@@ -93,6 +97,16 @@ function Orden({ o }) {
 
       {o.estado === "Cancelada" && o.motivo_cancelacion && (
         <p className="mt-4 text-sm text-slate-500">Motivo de cancelación: {o.motivo_cancelacion}</p>
+      )}
+      <div className="mt-4">
+        <Link href={`/cliente/mis-ordenes/${o.id}`} className={btn.enlace}>
+          Ver cita
+        </Link>
+      </div>
+      {exito && (
+        <div className="mt-4">
+          <Aviso tipo="info">{exito}</Aviso>
+        </div>
       )}
       {cal && (
         <p className="mt-4 flex items-center gap-1 text-sm text-slate-600">
