@@ -223,7 +223,7 @@ export async function cargarOrdenParaCierre(ordenId) {
   }
 
   const supabase = await createClient();
-  const tecnico = await tecnicoActual(supabase, user.id);
+  const { tecnico } = await tecnicoActual(supabase, user.id);
   if (!tecnico || tecnico.estado !== "Activo") {
     return { ok: false, error: "Tu cuenta de técnico no está activa." };
   }

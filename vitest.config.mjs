@@ -17,7 +17,10 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./vitest.setup.js"],
-    include: ["tests/pruebas-unitarias/**/*.test.{js,jsx}"],
+    include: [
+      "tests/pruebas-unitarias/**/*.test.{js,jsx}",
+      "pruebas/**/*.test.js",
+    ],
     clearMocks: true,
   },
 });
