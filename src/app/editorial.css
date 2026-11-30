@@ -505,6 +505,13 @@
 .ed-descarga-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ed-registro-rep { grid-template-columns: 8rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 7rem minmax(0, 11rem); }
 
+/* HU20 · detalle de etapa: avería, orden, cliente, tipo, zona, técnico, fecha, tiempo abierto y estado */
+@media (min-width: 56.01rem) {
+  .ed-registro-embudo {
+    grid-template-columns: 6.5rem 6.5rem minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr) 7.5rem 5.5rem minmax(0, 9rem);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ed-trazo { from { transform: scaleX(0); } }
   .ed-progreso span, .ed-barras b, .ed-dividido span { animation: ed-trazo 700ms var(--nexus-salida) backwards; }

@@ -9,6 +9,14 @@ import FiltrosGerencia from "../FiltrosGerencia";
 import { Aviso, Vacio, Insignia, btn } from "@/components/ui";
 import Icono from "@/components/Icono";
 
+// Calcula las horas abiertas y si la fila está vencida (fuera del componente para no llamar Date.now() en el render).
+function calcularFilas(filas, umbral, ahora = Date.now()) {
+  return filas.map((f) => {
+    const horas = f.abierta ? (ahora - new Date(f.fecha)) / 36e5 : null;
+    return { ...f, horas, vencida: f.origen === "Orden" && f.abierta && horas > umbral };
+  });
+}
+
 const TONO = { Reportada: "azul", "En diagnóstico": "violeta", Pendiente: "ambar", Asignada: "azul", "En atención": "violeta", "Cerrada/Resuelta": "verde" };
 
 export default async function GerenteEmbudo({ searchParams }) {
@@ -22,11 +30,16 @@ export default async function GerenteEmbudo({ searchParams }) {
   const umbral = valorEntero(p.umbral) || 48;
   const etapa = ETAPAS.includes(p.etapa) ? p.etapa : null;
   const soloVencidas = p.vencidas === "1";
+
+  // Una fecha inicial posterior a la final no se aplica: se avisa y el embudo no cambia.
+  const rangoInvalido = Boolean(filtros.desde && filtros.hasta && filtros.desde > filtros.hasta);
+  const aplicados = rangoInvalido ? { ...filtros, desde: null, hasta: null } : filtros;
+  const hayFiltrosDatos = Boolean(aplicados.desde || aplicados.hasta || aplicados.zona || aplicados.tipo);
   const hayFiltros = Boolean(filtros.desde || filtros.hasta || filtros.zona || filtros.tipo || p.umbral);
 
-  const [opciones, res] = await Promise.all([cargarOpciones(), consultarEmbudo(filtros)]);
+  const [opciones, res] = await Promise.all([cargarOpciones(), consultarEmbudo(aplicados)]);
 
-  const base = { ...filtros, umbral: p.umbral };
+  const base = { ...aplicados, umbral: p.umbral };
   function enlace(cambios) {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...base, ...cambios })) if (v !== null && v !== undefined && v !== "") q.set(k, v);
@@ -34,14 +47,9 @@ export default async function GerenteEmbudo({ searchParams }) {
     return `/gerente/embudo${s ? `?${s}` : ""}#detalle`;
   }
 
-  const ahora = Date.now();
-  const filas = res.ok
-    ? res.filas.map((f) => {
-        const horas = f.abierta ? (ahora - new Date(f.fecha)) / 36e5 : null;
-        return { ...f, horas, vencida: f.origen === "Orden" && f.abierta && horas > umbral };
-      })
-    : [];
+  const filas = res.ok ? calcularFilas(res.filas, umbral) : [];
 
+  const reintento = enlace({ etapa }).split("#")[0];
   const conteo = Object.fromEntries(ETAPAS.map((e) => [e, 0]));
   for (const f of filas) conteo[f.etapa]++;
   const maximo = Math.max(1, ...Object.values(conteo));
@@ -79,12 +87,16 @@ export default async function GerenteEmbudo({ searchParams }) {
         </div>
       </details>
 
+      {rangoInvalido && (
+        <Aviso tipo="error">La fecha inicial no puede ser posterior a la final.</Aviso>
+      )}
+
       {!res.ok ? (
         <Aviso
           tipo="error"
           titulo="No se pudo cargar el embudo"
           acciones={
-            <Link href="/gerente/embudo" className={btn.chicoSecundario}>
+            <Link href={reintento} className={btn.chicoSecundario}>
               <Icono nombre="reintentar" className="h-4 w-4" />
               Reintentar
             </Link>
@@ -121,6 +133,9 @@ export default async function GerenteEmbudo({ searchParams }) {
           </section>
 
           <section id="detalle" className="ed-seccion scroll-mt-24" aria-live="polite">
+            {filas.length === 0 && hayFiltrosDatos && (
+              <Aviso tipo="info">No hay averías con estos filtros.</Aviso>
+            )}
             {etapa ? (
               <>
                 <div className="ed-detalle-cab">
@@ -135,26 +150,24 @@ export default async function GerenteEmbudo({ searchParams }) {
                   </Link>
                 </div>
                 {detalle.length === 0 ? (
-                  <Vacio icono="ordenes" titulo="Sin registros">
-                    {soloVencidas ? "No hay órdenes vencidas en esta etapa." : "No hay registros en esta etapa con los filtros elegidos."}
-                  </Vacio>
+                  <Vacio
+                    icono="ordenes"
+                    titulo={soloVencidas ? "No hay órdenes vencidas en esta etapa." : "No hay averías en esta etapa."}
+                  />
                 ) : (
                   <ul className="ed-registro">
-                    <li className="ed-registro-cab" aria-hidden="true">
-                      <span>Código</span><span>Cliente</span><span>Avería</span><span>Técnico</span><span>Abierta</span><span>Estado</span>
+                    <li className="ed-registro-cab ed-registro-embudo" aria-hidden="true">
+                      <span>Avería</span><span>Orden</span><span>Cliente</span><span>Tipo</span><span>Zona</span><span>Técnico</span><span>Fecha</span><span>Abierta</span><span>Estado</span>
                     </li>
                     {detalle.slice(0, 200).map((f) => (
-                      <li key={f.id} className="ed-fila" data-vencida={f.vencida}>
-                        <span className="ed-fila-codigo">
-                          {f.codigo}
-                          <small>{f.origen} · {fmtFecha(f.fecha)}</small>
-                        </span>
-                        <span className="ed-fila-cliente">
-                          {f.cliente || "—"}
-                          <small>{f.zona || "Sin zona"}</small>
-                        </span>
+                      <li key={f.id} className="ed-fila ed-registro-embudo" data-vencida={f.vencida}>
+                        <span className="ed-fila-codigo">{f.averia}</span>
+                        <span className="ed-fila-codigo">{f.orden || "Sin orden"}</span>
+                        <span className="ed-fila-cliente">{f.cliente || "—"}</span>
                         <span>{f.tipo || "—"}</span>
+                        <span>{f.zona || "Sin zona"}</span>
                         <span>{f.tecnico || "Sin asignar"}</span>
+                        <span>{fmtFecha(f.fecha)}</span>
                         <span className="ed-fila-tiempo">
                           {f.horas === null ? "—" : fmtHoras(f.horas)}
                         </span>

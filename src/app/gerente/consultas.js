@@ -48,79 +48,47 @@ export async function cargarOpciones() {
 // ---------- HU20 · Embudo de atención ----------
 export const ETAPAS = ["Reportada", "En diagnóstico", "Pendiente", "Asignada", "En atención", "Cerrada/Resuelta"];
 
+// Las reglas de conteo (etapa de cada avería, órdenes canceladas, orden más reciente, filtros y zona horaria)
+// las aplica la función SQL public.embudo_atencion (supabase/15_funciones_embudo.sql): una fila por avería.
+const TAMANO_PAGINA = 1000;
+
 export async function consultarEmbudo({ desde, hasta, zona, tipo }) {
   const supabase = await createClient();
+  const parametros = {
+    p_desde: desde ?? null,
+    p_hasta: hasta ?? null,
+    p_zona_id: zona ?? null,
+    p_tipo_id: tipo ?? null,
+  };
 
-  let averias = supabase
-    .from("averias")
-    .select(
-      "id, codigo, estado, fecha_registro, tipos_averia(nombre), ordenes(id), clientes!inner(nombre_completo, zona_id, zonas(nombre))"
-    )
-    .in("estado", ["Reportada", "En diagnóstico", "Resuelta"])
-    .order("fecha_registro", { ascending: false })
-    .limit(1000);
-  let ordenes = supabase
-    .from("ordenes")
-    .select(
-      "id, codigo, estado, fecha_registro, tecnicos(nombre_completo), averias!inner(codigo, tipo_averia_id, tipos_averia(nombre), clientes!inner(nombre_completo, zona_id, zonas(nombre)))"
-    )
-    .in("estado", ["Pendiente", "Asignada", "En atención", "Cerrada"])
-    .order("fecha_registro", { ascending: false })
-    .limit(1000);
-
-  averias = entre(averias, "fecha_registro", desde, hasta);
-  ordenes = entre(ordenes, "fecha_registro", desde, hasta);
-  if (tipo) {
-    averias = averias.eq("tipo_averia_id", tipo);
-    ordenes = ordenes.eq("averias.tipo_averia_id", tipo);
-  }
-  if (zona) {
-    averias = averias.eq("clientes.zona_id", zona);
-    ordenes = ordenes.eq("averias.clientes.zona_id", zona);
+  // Se pide por páginas para que el total no quede recortado cuando hay más de 1000 registros.
+  const registros = [];
+  for (let inicio = 0; ; inicio += TAMANO_PAGINA) {
+    const { data, error } = await supabase
+      .rpc("embudo_atencion", parametros)
+      .range(inicio, inicio + TAMANO_PAGINA - 1);
+    if (error) {
+      console.error("[embudo]", error.code, error.message);
+      return { ok: false, error: error.code === "P0001" ? error.message : MENSAJE_ERROR };
+    }
+    registros.push(...(data ?? []));
+    if ((data ?? []).length < TAMANO_PAGINA) break;
   }
 
-  const [a, o] = await Promise.all([averias, ordenes]);
-  if (a.error || o.error) {
-    console.error("[embudo]", a.error?.message, o.error?.message);
-    return { ok: false, error: MENSAJE_ERROR };
-  }
-
-  const filas = [];
-  for (const x of a.data) {
-    // Una avería resuelta que pasó por una orden ya se cuenta como orden cerrada.
-    if (x.estado === "Resuelta" && (x.ordenes || []).length) continue;
-    const c = uno(x.clientes);
-    filas.push({
-      id: `a-${x.id}`,
-      etapa: x.estado === "Resuelta" ? "Cerrada/Resuelta" : x.estado,
-      origen: "Avería",
-      codigo: x.codigo,
-      cliente: c?.nombre_completo,
-      zona: uno(c?.zonas)?.nombre,
-      tipo: uno(x.tipos_averia)?.nombre,
-      tecnico: null,
-      estado: x.estado,
-      fecha: x.fecha_registro,
-      abierta: x.estado !== "Resuelta",
-    });
-  }
-  for (const x of o.data) {
-    const av = uno(x.averias);
-    const c = uno(av?.clientes);
-    filas.push({
-      id: `o-${x.id}`,
-      etapa: x.estado === "Cerrada" ? "Cerrada/Resuelta" : x.estado,
-      origen: "Orden",
-      codigo: x.codigo,
-      cliente: c?.nombre_completo,
-      zona: uno(c?.zonas)?.nombre,
-      tipo: uno(av?.tipos_averia)?.nombre,
-      tecnico: uno(x.tecnicos)?.nombre_completo,
-      estado: x.estado,
-      fecha: x.fecha_registro,
-      abierta: x.estado !== "Cerrada",
-    });
-  }
+  const filas = registros.map((x) => ({
+    id: x.averia_id,
+    etapa: x.etapa,
+    origen: x.orden_codigo ? "Orden" : "Avería",
+    averia: x.averia_codigo,
+    orden: x.orden_codigo,
+    cliente: x.cliente,
+    zona: x.zona,
+    tipo: x.tipo,
+    tecnico: x.tecnico,
+    estado: x.etapa,
+    fecha: x.fecha_registro,
+    abierta: x.etapa !== "Cerrada/Resuelta",
+  }));
   return { ok: true, filas };
 }
 
