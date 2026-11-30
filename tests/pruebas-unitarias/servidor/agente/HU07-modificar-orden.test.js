@@ -1,12 +1,11 @@
-// @vitest-environment node
 // Agente · Modificar orden (HU25 en pantalla del agente) y guía de diagnóstico.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { falso } from "./ayudas/supabaseFalso.js";
+import { falso } from "../_ayudas/supabaseFalso.js";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ requireRol: vi.fn(async () => ({ user: { id: "u-1" } })) }));
 vi.mock("@/lib/supabase/server", async () => {
-  const m = await import("./ayudas/supabaseFalso.js");
+  const m = await import("../_ayudas/supabaseFalso.js");
   return { createClient: async () => m.clienteFalso };
 });
 

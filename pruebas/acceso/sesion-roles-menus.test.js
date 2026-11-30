@@ -1,13 +1,13 @@
 // @vitest-environment node
 // Seguridad de acceso: cada rol solo entra a su panel; cierre de sesión; menús por rol.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { falso } from "./ayudas/supabaseFalso.js";
+import { falso } from "../ayudas/supabaseFalso.js";
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn((ruta) => { throw new Error(`NEXT_REDIRECT:${ruta}`); }),
 }));
 vi.mock("@/lib/supabase/server", async () => {
-  const m = await import("./ayudas/supabaseFalso.js");
+  const m = await import("../ayudas/supabaseFalso.js");
   return { createClient: async () => m.clienteFalso };
 });
 

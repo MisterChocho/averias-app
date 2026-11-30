@@ -1,0 +1,15 @@
+PRUEBAS DEL CODIGO DEL SERVIDOR (Vitest) - ordenadas por rol y por historia de usuario
+
+tests/pruebas-unitarias/HU01 ... HU14   Pruebas por pantalla del equipo (una por caso, CP-xx)
+tests/pruebas-unitarias/servidor/       Pruebas individuales del codigo del servidor, HU01-HU29
+    acceso/    login, sesion, roles y menus, rutas protegidas
+    agente/    HU01-HU02 clientes | HU03 averias | HU04 guia | HU06-HU08 ordenes | HU07 modificar | HU25 visita
+    tecnico/   HU12-HU14-HU24 tecnico | HU13 regresion (error del tecnico activo)
+    gerente/   HU09-HU29 tecnicos, zonas, embudo, tiempos, historial | HU20-HU23 consultas | HU21 formato | HU23 reporte | HU26 catalogo
+    cliente/   HU16-HU19 reportar, mis ordenes, cita, calificar | HU27 avisos
+    _ayudas/   base de datos falsa (supabaseFalso.js)
+
+Ejecutar todo:           npm test
+Una carpeta:             npx vitest run tests/pruebas-unitarias/servidor/gerente
+Un archivo:              npx vitest run tests/pruebas-unitarias/servidor/acceso/login.test.js
+Un caso por su nombre:   npx vitest run tests/pruebas-unitarias/servidor/gerente/HU09-HU29-gerente.test.js -t "umbral"
