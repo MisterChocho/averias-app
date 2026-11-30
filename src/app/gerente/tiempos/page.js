@@ -1,30 +1,48 @@
 // HU21 · Monitorear tiempo de solución (JOJO-189 frontend) — Sneider Araneda
-// Criterios: tiempo promedio total y permanencia por etapa; filtros por técnico, zona y tipo;
-// indicador de cumplimiento respecto a la meta (reducir 30%).
+// Criterios: tiempo promedio total y permanencia por etapa (solo órdenes «Cerrada»); filtros por técnico,
+// zona y tipo de avería; indicador de cumplimiento respecto a la meta que define el gerente.
+// El cálculo lo hace la función SQL tiempos_atencion (vía cargarTiempos) y la meta se guarda con guardarMeta.
 import Link from "next/link";
 import "../gerencia.css";
-import { cargarOpciones, consultarTiempos, valorEntero, valorUuid } from "../consultas";
-import { fmtHoras, fmtPorcentaje } from "../formato";
+import { cargarFiltrosTiempos, cargarTiempos } from "./actions";
+import { valorEntero, valorUuid } from "../consultas";
 import FiltrosGerencia from "../FiltrosGerencia";
+import FormularioMeta from "./FormularioMeta";
 import { Cabecera, PanelFiltros } from "../Editorial";
-import { Aviso, Vacio, btn } from "@/components/ui";
+import { Aviso, Insignia, Vacio, btn } from "@/components/ui";
 import Icono from "@/components/Icono";
 
-const META_REDUCCION = 30;
+const horas = (h) => (h === null || h === undefined || Number.isNaN(h) ? "—" : `${h.toFixed(1)} h`);
 
 export default async function GerenteTiempos({ searchParams }) {
   const p = await searchParams;
-  const filtros = { zona: valorEntero(p.zona), tipo: valorEntero(p.tipo), tecnico: valorUuid(p.tecnico) };
-  const base = valorEntero(p.base) || 72;
-  const metaHoras = base * (1 - META_REDUCCION / 100);
-  const hayFiltros = Boolean(filtros.zona || filtros.tipo || filtros.tecnico || p.base);
+  const filtros = { tecnico: valorUuid(p.tecnico), zona: valorEntero(p.zona), tipo: valorEntero(p.tipo) };
+  const hayFiltros = filtros.tecnico !== null || filtros.zona !== null || filtros.tipo !== null;
 
-  const [opciones, res] = await Promise.all([cargarOpciones(), consultarTiempos(filtros)]);
+  const [opcionesRes, res] = await Promise.all([
+    cargarFiltrosTiempos(),
+    cargarTiempos({ tecnicoId: filtros.tecnico, zonaId: filtros.zona, tipoId: filtros.tipo }),
+  ]);
 
-  const reduccion = res.ok && res.total !== null ? ((base - res.total) / base) * 100 : null;
-  const cumple = reduccion !== null && reduccion >= META_REDUCCION;
-  const etapas = res.ok ? Object.entries(res.etapas) : [];
-  const maxEtapa = Math.max(0.0001, ...etapas.map(([, v]) => v ?? 0));
+  const opciones = opcionesRes.ok
+    ? {
+        tecnicos: opcionesRes.tecnicos.map((x) => ({ valor: x.id, texto: x.nombre })),
+        zonas: opcionesRes.zonas.map((x) => ({ valor: String(x.id), texto: x.nombre })),
+        tipos: opcionesRes.tipos.map((x) => ({ valor: String(x.id), texto: x.nombre })),
+      }
+    : { tecnicos: [], zonas: [], tipos: [] };
+
+  const falla = !res.ok ? res : !opcionesRes.ok ? opcionesRes : null;
+  const t = res.ok ? res.tiempos : null;
+
+  const consulta = new URLSearchParams();
+  if (filtros.tecnico !== null) consulta.set("tecnico", filtros.tecnico);
+  if (filtros.zona !== null) consulta.set("zona", filtros.zona);
+  if (filtros.tipo !== null) consulta.set("tipo", filtros.tipo);
+  const reintento = consulta.size ? `/gerente/tiempos?${consulta}` : "/gerente/tiempos";
+
+  const maxEtapa = t ? Math.max(0.0001, ...t.etapas.map((e) => e.horas ?? 0)) : 0.0001;
+  const estado = !t || t.cumple === null ? "Sin meta definida" : t.cumple ? "Cumple" : "No cumple";
 
   return (
     <div className="ed-pagina">
@@ -33,7 +51,7 @@ export default async function GerenteTiempos({ searchParams }) {
         etiqueta="Monitoreo"
         titulo="Tiempo de"
         acento="solución"
-        descripcion="Tiempo promedio de atención y permanencia en cada etapa, frente a la meta de reducirlo en 30 %."
+        descripcion="Tiempo promedio de atención y permanencia en cada etapa, frente a la meta definida por el gerente."
       />
 
       <PanelFiltros abierto={hayFiltros}>
@@ -43,26 +61,24 @@ export default async function GerenteTiempos({ searchParams }) {
             { nombre: "tecnico", etiqueta: "Técnico", tipo: "select", opciones: opciones.tecnicos, valor: filtros.tecnico ?? "", todos: "Todos los técnicos" },
             { nombre: "zona", etiqueta: "Zona", tipo: "select", opciones: opciones.zonas, valor: filtros.zona ?? "", todos: "Todas las zonas" },
             { nombre: "tipo", etiqueta: "Tipo de avería", tipo: "select", opciones: opciones.tipos, valor: filtros.tipo ?? "", todos: "Todos los tipos" },
-            { nombre: "base", etiqueta: "Tiempo base de la meta (horas)", tipo: "number", min: 1, valor: base },
           ]}
         />
       </PanelFiltros>
 
-      {!res.ok ? (
+      {falla ? (
         <Aviso
           tipo="error"
-          titulo="No se pudieron cargar los tiempos"
           acciones={
-            <Link href="/gerente/tiempos" className={btn.chicoSecundario}>
+            <Link href={reintento} className={btn.chicoSecundario}>
               <Icono nombre="reintentar" className="h-4 w-4" />
               Reintentar
             </Link>
           }
         >
-          {res.error}
+          {falla.error}
         </Aviso>
-      ) : res.cantidad === 0 ? (
-        <Vacio icono="reloj" titulo="Aún no hay órdenes cerradas">
+      ) : t.ordenes === 0 ? (
+        <Vacio icono="reloj" titulo={hayFiltros ? "No hay órdenes cerradas con estos filtros." : "Aún no hay órdenes cerradas."}>
           Cuando los técnicos cierren órdenes, aquí verás los tiempos.
         </Vacio>
       ) : (
@@ -70,35 +86,36 @@ export default async function GerenteTiempos({ searchParams }) {
           <section className="ed-meta" aria-labelledby="ed-meta-t">
             <div>
               <h2 id="ed-meta-t" className="ed-subtitulo">Tiempo promedio total</h2>
-              <p className="ed-gigante">{fmtHoras(res.total)}</p>
-              <p className="ed-nota">de atención por orden cerrada</p>
+              <p className="ed-gigante">{horas(t.total)}</p>
+              <p className="ed-nota">{`Basado en ${t.ordenes} ${t.ordenes === 1 ? "orden cerrada" : "órdenes cerradas"}.`}</p>
             </div>
             <div className="ed-meta-der">
-              <p className="ed-estado" data-cumple={cumple}>{cumple ? "Meta cumplida" : reduccion !== null && reduccion > 0 ? "Meta en camino" : "Meta no alcanzada"}</p>
-              <div className="ed-progreso" aria-hidden="true">
-                <span style={{ width: `${Math.min(100, Math.max(0, ((reduccion ?? 0) / META_REDUCCION) * 100))}%` }} />
-              </div>
-              <p className="ed-nota">
-                Meta: reducir {META_REDUCCION} % el tiempo base de {fmtHoras(base)} → máximo {fmtHoras(metaHoras)}.
-                Reducción lograda: <strong>{fmtPorcentaje(reduccion)}</strong>.
-              </p>
+              <Insignia tono={t.cumple === null ? "gris" : t.cumple ? "verde" : "rojo"} punto>
+                {estado}
+              </Insignia>
+              <p className="ed-nota">{t.meta === null ? "Define una meta para evaluar el cumplimiento." : `Meta: máximo ${horas(t.meta)} de tiempo promedio total.`}</p>
             </div>
           </section>
 
           <section className="ed-seccion" aria-labelledby="ed-perm-t">
             <h2 id="ed-perm-t" className="ed-subtitulo">Permanencia por etapa</h2>
-            <ul className="ed-barras">
-              {etapas.map(([nombre, valor], i) => (
-                <li key={nombre} style={{ "--i": i }}>
-                  <span>{nombre}</span>
-                  <i aria-hidden="true"><b style={{ width: `${((valor ?? 0) / maxEtapa) * 100}%` }} /></i>
-                  <strong>{fmtHoras(valor)}</strong>
+            <ul className="ed-barras" aria-label="Permanencia por etapa">
+              {t.etapas.map((etapa, i) => (
+                <li key={etapa.nombre} style={{ "--i": i }}>
+                  <span>{etapa.nombre}</span>
+                  <i aria-hidden="true"><b style={{ width: `${((etapa.horas ?? 0) / maxEtapa) * 100}%` }} /></i>
+                  <strong>{horas(etapa.horas)}</strong>
                 </li>
               ))}
             </ul>
           </section>
         </>
       )}
+
+      <section className="ed-seccion" aria-labelledby="ed-def-meta-t">
+        <h2 id="ed-def-meta-t" className="ed-subtitulo">Meta de tiempo de solución</h2>
+        <FormularioMeta key={t?.meta ?? "sin-meta"} metaActual={t?.meta ?? null} />
+      </section>
     </div>
   );
 }
