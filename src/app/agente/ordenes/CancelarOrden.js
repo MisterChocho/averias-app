@@ -19,7 +19,14 @@ export default function CancelarOrden({ orden }) {
   const [aviso, setAviso] = useState(null);
   const [enviando, startTransition] = useTransition();
 
-  if (orden.estado === "Cancelada") return null;
+  if (orden.estado === "Cancelada") {
+    return (
+      <p role="alert" className="animar-entrada ml-auto mt-2 flex max-w-[13rem] items-start gap-1 text-left text-xs text-red-600">
+        <Icono nombre="alerta" className="h-3.5 w-3.5 shrink-0" />
+        Esta orden no puede cancelarse en su estado actual.
+      </p>
+    );
+  }
 
   function abrir() {
     setAviso(null);

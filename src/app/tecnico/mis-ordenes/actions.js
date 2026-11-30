@@ -113,7 +113,10 @@ export async function cargarOrdenParaAtencion(ordenId) {
   if (!ordenId) return { ok: false, error: "No se indicó la orden." };
 
   const supabase = await createClient();
-  const tecnico = await tecnicoActual(supabase, user.id);
+  const { tecnico, error: errorTecnico } = await tecnicoActual(supabase, user.id);
+  if (errorTecnico) {
+    return { ok: false, error: "No se pudo cargar la orden. Intenta nuevamente." };
+  }
   if (!tecnico || tecnico.estado !== "Activo") {
     return { ok: false, error: "Tu cuenta de técnico no está activa." };
   }
@@ -123,7 +126,12 @@ export async function cargarOrdenParaAtencion(ordenId) {
     .select(`
       id, codigo, estado, tecnico_id, direccion_atencion, telefono_contacto, horario_preferido,
       averia:averias ( codigo, descripcion, tipo:tipos_averia ( nombre ), cliente:clientes ( nombre_completo ) ),
-      atenciones ( diagnostico, solucion, fecha )
+      atenciones (
+        diagnostico,
+        solucion,
+        fecha,
+        tecnico:tecnicos ( nombre_completo )
+      )
     `)
     .eq("id", ordenId)
     .maybeSingle();
