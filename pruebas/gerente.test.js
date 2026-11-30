@@ -181,6 +181,14 @@ describe("Historial de una orden (HU24)", () => {
     const r = await cargarHistorialOrden("OR-000014");
     expect(r).toMatchObject({ ok: true, orden: { codigo: "OR-000014" }, cambios: [{ id: 2 }] });
   });
+  it("HU29 · pide los cambios del más reciente al más antiguo", async () => {
+    falso.tabla("ordenes", { data: { id: "o1", codigo: "OR-1" }, error: null });
+    falso.tabla("historial_orden", { data: [], error: null });
+    await cargarHistorialOrden("OR-1");
+    const pasos = falso.llamadasA("historial_orden")[0].pasos;
+    expect(pasos).toContainEqual(["order", ["fecha", { ascending: false }]]);
+    expect(pasos).toContainEqual(["eq", ["orden_id", "o1"]]);
+  });
   it("errores de consulta", async () => {
     falso.tabla("ordenes", { data: null, error: { code: "X", message: "m" } });
     expect((await cargarHistorialOrden("OR-1")).error).toBe("No se pudo buscar la orden. Intenta nuevamente.");

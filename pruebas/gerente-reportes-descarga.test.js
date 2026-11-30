@@ -68,6 +68,13 @@ describe("descarga", () => {
     expect(texto).toContain("\"OR-1\",\"Ana\",\"Fibra\",\"Centro\",\"Luis\"");
     expect(texto).toContain(",24.5,");
   });
+  it("HU23 · el archivo incluye todas las columnas pedidas (orden, cliente, tipo, zona, técnico, tiempos por etapa, estado y calificación)", async () => {
+    const texto = await (await pedir("desde=2026-11-01&hasta=2026-11-30&formato=csv")).text();
+    const encabezado = texto.split("\r\n")[0];
+    for (const col of ["Código de orden", "Cliente", "Tipo de avería", "Zona", "Técnico", "Horas en Pendiente", "Horas en Asignada", "Horas en Atención", "Horas totales", "Estado", "Calificación"]) {
+      expect(encabezado).toContain(`"${col}"`);
+    }
+  });
   it("protege el CSV contra fórmulas maliciosas de Excel", async () => {
     paginas = [[fila({ cliente: "=HYPERLINK(\"http://malo\")" })], []];
     const texto = await (await pedir("desde=2026-11-01&hasta=2026-11-30&formato=csv")).text();
