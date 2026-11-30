@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Agente · Órdenes de servicio: generar, cancelar y consultar datos previos a la orden.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

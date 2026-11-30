@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Cliente · Reportar avería (HU16), mis órdenes y cancelar (HU17), cita (HU18), calificar (HU19).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

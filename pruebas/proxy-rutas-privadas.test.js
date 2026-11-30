@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Protección de rutas: sin sesión solo se puede ver /login; con sesión, /login lleva al inicio.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";

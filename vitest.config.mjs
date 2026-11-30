@@ -1,7 +1,26 @@
-import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { environment: "node", include: ["pruebas/**/*.test.js"] },
+  plugins: [react()],
+  esbuild: {
+    loader: "jsx",
+    include: /(?:src|tests\/pruebas-unitarias)\/.*\.jsx?$/,
+    exclude: [],
+  },
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./vitest.setup.js"],
+    include: [
+      "tests/pruebas-unitarias/**/*.test.{js,jsx}",
+      "pruebas/**/*.test.js",
+    ],
+    clearMocks: true,
+  },
 });

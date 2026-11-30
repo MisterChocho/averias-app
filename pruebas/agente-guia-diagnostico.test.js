@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Agente · Guía de diagnóstico guiado de averías.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

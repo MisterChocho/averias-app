@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU27 · Avisos al cliente: el cliente ve el historial de avisos de sus órdenes.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Agente · Registro de averías (HU de recepción de averías): tipos, duplicadas y registro.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

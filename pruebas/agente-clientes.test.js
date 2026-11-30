@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Agente · Consulta de clientes (lista y búsqueda con historial de averías).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

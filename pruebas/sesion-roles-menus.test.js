@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Seguridad de acceso: cada rol solo entra a su panel; cierre de sesión; menús por rol.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

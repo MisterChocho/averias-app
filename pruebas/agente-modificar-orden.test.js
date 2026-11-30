@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Agente · Modificar orden (HU25 en pantalla del agente) y guía de diagnóstico.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

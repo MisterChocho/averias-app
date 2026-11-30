@@ -118,6 +118,9 @@ export default function FormularioAtencion({ orden, atenciones }) {
               {atenciones.map((a, i) => (
                 <li key={i} className="rounded-xl border border-slate-200 p-4 text-sm">
                   <p className="text-xs text-slate-500">{fecha(a.fecha)}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Autor: {a.tecnico?.nombre_completo || "No disponible"}
+                  </p>
                   <p className="mt-2">
                     <span className="font-medium text-slate-700">Diagnóstico: </span>
                     {a.diagnostico}

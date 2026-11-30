@@ -1,3 +1,4 @@
+// @vitest-environment node
 // PRUEBA DE REGRESIÓN · Bug: «Tu cuenta de técnico no está activa» aparecía SIEMPRE al
 // registrar una atención, aunque el técnico estuviera Activo (se leía mal el resultado de tecnicoActual).
 // Esta prueba falla con la versión con el bug y pasa con la corrección; evita que reaparezca.

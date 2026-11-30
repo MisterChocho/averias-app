@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU25 · Programar fecha y franja de visita técnica (JOJO-89 / JOJO-210).
 // Criterios de aceptación probados:
 //   1. Fecha y franja van juntas: o se indican las dos o ninguna (sin programar).

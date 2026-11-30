@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Técnico · Órdenes disponibles (autoasignarse), mis órdenes (HU12), registrar atención (HU13) y cerrar orden con evidencias.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU20 / HU21 / HU22 · Validación de los filtros que llegan por la URL en las pantallas del gerente.
 // Aísla la base de datos con un doble de prueba: solo se prueba la lógica de los filtros.
 import { describe, expect, it, vi } from "vitest";

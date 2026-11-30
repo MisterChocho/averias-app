@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU23 · Descarga del reporte de averías en CSV o Excel (ruta /gerente/reportes/descargar).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Gerente · Técnicos (alta, estado, límite), zonas de técnicos, historial de órdenes, embudo y tiempos (HU20–HU24, HU26–HU29).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";
@@ -13,7 +14,7 @@ import { actualizarLimiteTecnico, cambiarEstadoTecnico, listarTecnicos, registra
 import { guardarZonas, listarZonasYTecnicos } from "@/app/gerente/zonas/actions";
 import { cambiarEstadoZona, listarCatalogoZonas } from "@/app/gerente/zonas/catalogo/actions";
 import { cargarHistorialOrden, listarOrdenesRecientes } from "@/app/gerente/historial/actions";
-import { cargarEmbudo, cargarFiltrosEmbudo } from "@/app/gerente/embudo/actions";
+import { cargarEmbudo, cargarFiltrosEmbudo, guardarUmbral } from "@/app/gerente/embudo/actions";
 import { cargarFiltrosTiempos, cargarTiempos, guardarMeta } from "@/app/gerente/tiempos/actions";
 
 beforeEach(() => {
@@ -205,25 +206,60 @@ describe("Embudo de atención (HU20)", () => {
     expect((await cargarEmbudo(filtros)).error).toBe(msg);
     expect(falso.llamadas).toHaveLength(0);
   });
-  it("cuenta cada etapa y ordena por fecha", async () => {
-    falso.rpc("embudo_atencion", { data: [
-      { averia_id: 1, etapa: "Asignada", averia_codigo: "AV-2", fecha_registro: "2026-11-02" },
-      { averia_id: 2, etapa: "Reportada", averia_codigo: "AV-1", fecha_registro: "2026-11-01" },
+  it("cuenta cada etapa, ordena por fecha y marca las vencidas (HU28)", async () => {
+    falso.rpc("embudo_atencion_hu28", { data: { umbral: 72, filas: [
+      { averia_id: 1, etapa: "Asignada", averia_codigo: "AV-2", fecha_registro: "2026-11-02", vencida: true, horas_abierta: 100 },
+      { averia_id: 2, etapa: "Reportada", averia_codigo: "AV-1", fecha_registro: "2026-11-01", vencida: false, horas_abierta: 10 },
       { averia_id: 3, etapa: "Asignada", averia_codigo: "AV-3", fecha_registro: "2026-11-03" },
-    ], error: null });
+    ] }, error: null });
     const r = await cargarEmbudo({ desde: "2026-11-01", hasta: "2026-11-30" });
-    expect(r.etapas.map((e) => [e.nombre, e.total])).toEqual([
-      ["Reportada", 1], ["En diagnóstico", 0], ["Pendiente", 0], ["Asignada", 2], ["En atención", 0], ["Cerrada/Resuelta", 0],
+    expect(r.etapas.map((e) => [e.nombre, e.total, e.vencidas])).toEqual([
+      ["Reportada", 1, 0], ["En diagnóstico", 0, 0], ["Pendiente", 0, 0], ["Asignada", 2, 1], ["En atención", 0, 0], ["Cerrada/Resuelta", 0, 0],
     ]);
     expect(r.ordenes.map((o) => o.averia)).toEqual(["AV-1", "AV-2", "AV-3"]);
+    expect(r).toMatchObject({ umbral: 72, totalVencidas: 1, aviso: null });
+  });
+  it("sin umbral definido avisa al gerente", async () => {
+    falso.rpc("embudo_atencion_hu28", { data: { umbral: null, filas: [] }, error: null });
+    const r = await cargarEmbudo();
+    expect(r.umbral).toBeNull();
+    expect(r.aviso).toBe("Define el umbral para ver las órdenes vencidas.");
+  });
+  it("el filtro «solo vencidas» debe ser verdadero o falso", async () => {
+    expect((await cargarEmbudo({ soloVencidas: "si" })).error).toBe("El filtro de vencidas no es válido.");
+  });
+  it("envía el filtro «solo vencidas» a la base", async () => {
+    falso.rpc("embudo_atencion_hu28", { data: { umbral: 72, filas: [] }, error: null });
+    await cargarEmbudo({ soloVencidas: true });
+    expect(falso.llamadasA("embudo_atencion_hu28")[0].args.p_solo_vencidas).toBe(true);
   });
   it("sin datos, todas las etapas en cero", async () => {
-    falso.rpc("embudo_atencion", { data: null, error: null });
+    falso.rpc("embudo_atencion_hu28", { data: null, error: null });
     expect((await cargarEmbudo()).etapas.every((e) => e.total === 0)).toBe(true);
   });
   it("error técnico permite reintentar", async () => {
-    falso.rpc("embudo_atencion", { data: null, error: { code: "XX", message: "x" } });
+    falso.rpc("embudo_atencion_hu28", { data: null, error: { code: "XX", message: "x" } });
     expect(await cargarEmbudo()).toMatchObject({ ok: false, reintentar: true });
+  });
+});
+
+describe("Umbral de vencimiento del embudo (HU28)", () => {
+  it.each([[0], [-3], ["abc"], [""], [null], [2.5]])("umbral %s inválido", async (h) => {
+    const r = await guardarUmbral({ horas: h });
+    expect(r.error).toBe("El umbral debe ser un número de horas mayor que cero.");
+    expect(falso.llamadas).toHaveLength(0);
+  });
+  it("guarda el umbral", async () => {
+    falso.rpc("guardar_umbral_hu28", { data: null, error: null });
+    const r = await guardarUmbral({ horas: "72" });
+    expect(r).toMatchObject({ ok: true, umbral: 72 });
+    expect(falso.llamadasA("guardar_umbral_hu28")[0].args).toEqual({ p_horas: 72 });
+  });
+  it("error de negocio se muestra; el técnico se oculta y permite reintentar", async () => {
+    falso.rpc("guardar_umbral_hu28", { data: null, error: { code: "P0001", message: "Solo el gerente" } });
+    expect(await guardarUmbral({ horas: 10 })).toMatchObject({ error: "Solo el gerente", reintentar: false });
+    falso.rpc("guardar_umbral_hu28", { data: null, error: { code: "XX", message: "x" } });
+    expect(await guardarUmbral({ horas: 10 })).toMatchObject({ error: "No se pudo guardar el umbral. Intenta nuevamente.", reintentar: true });
   });
 });
 

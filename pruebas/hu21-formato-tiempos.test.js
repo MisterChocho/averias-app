@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU21 / HU22 / HU28 · Formatos de los indicadores del gerente (tiempos, porcentajes, fechas).
 // Si un tiempo se mostrara mal, el gerente tomaría decisiones con un dato equivocado.
 import { describe, expect, it } from "vitest";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Gerente · Consultas de indicadores: embudo, tiempos por etapa, digitalización (primer contacto) y filas del reporte.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { falso } from "./ayudas/supabaseFalso.js";

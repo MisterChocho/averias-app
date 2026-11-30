@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU de acceso · Inicio de sesión (tabla de casos de prueba con resultado esperado).
 // Doble de prueba: se reemplaza Supabase y la redirección para no depender de la red ni de la base real.
 import { beforeEach, describe, expect, it, vi } from "vitest";

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // HU26 · Catálogo de zonas de cobertura: validaciones al crear o editar una zona.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
