@@ -1,12 +1,12 @@
 // @vitest-environment node
 // Agente · Consulta de clientes (lista y búsqueda con historial de averías).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { falso } from "./ayudas/supabaseFalso.js";
+import { falso } from "../ayudas/supabaseFalso.js";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ requireRol: vi.fn(async () => ({ user: { id: "u-1" } })) }));
 vi.mock("@/lib/supabase/server", async () => {
-  const m = await import("./ayudas/supabaseFalso.js");
+  const m = await import("../ayudas/supabaseFalso.js");
   return { createClient: async () => m.clienteFalso };
 });
 

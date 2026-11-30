@@ -1,12 +1,12 @@
 // @vitest-environment node
 // Gerente · Técnicos (alta, estado, límite), zonas de técnicos, historial de órdenes, embudo y tiempos (HU20–HU24, HU26–HU29).
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { falso } from "./ayudas/supabaseFalso.js";
+import { falso } from "../_ayudas/supabaseFalso.js";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ requireRol: vi.fn(async () => ({ user: { id: "u-1" } })) }));
 vi.mock("@/lib/supabase/server", async () => {
-  const m = await import("./ayudas/supabaseFalso.js");
+  const m = await import("../_ayudas/supabaseFalso.js");
   return { createClient: async () => m.clienteFalso };
 });
 
@@ -180,6 +180,14 @@ describe("Historial de una orden (HU24)", () => {
     falso.tabla("historial_orden", { data: [{ id: 2, campo: "estado" }], error: null });
     const r = await cargarHistorialOrden("OR-000014");
     expect(r).toMatchObject({ ok: true, orden: { codigo: "OR-000014" }, cambios: [{ id: 2 }] });
+  });
+  it("HU29 · pide los cambios del más reciente al más antiguo", async () => {
+    falso.tabla("ordenes", { data: { id: "o1", codigo: "OR-1" }, error: null });
+    falso.tabla("historial_orden", { data: [], error: null });
+    await cargarHistorialOrden("OR-1");
+    const pasos = falso.llamadasA("historial_orden")[0].pasos;
+    expect(pasos).toContainEqual(["order", ["fecha", { ascending: false }]]);
+    expect(pasos).toContainEqual(["eq", ["orden_id", "o1"]]);
   });
   it("errores de consulta", async () => {
     falso.tabla("ordenes", { data: null, error: { code: "X", message: "m" } });
