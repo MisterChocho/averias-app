@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRol } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { importeValido, leerConfirmaciones } from "@/lib/cargos-garantia";
+import { datosRecibo, idCargoValido, importeValido, leerConfirmaciones } from "@/lib/cargos-garantia";
 
 export async function guardarTarifa(_estado, datos) {
   await requireRol("gerente");
@@ -19,6 +19,28 @@ export async function guardarTarifa(_estado, datos) {
   revalidatePath("/gerente/cargos");
   revalidatePath("/tecnico/mis-ordenes/cerrar");
   return { mensaje: desactivar ? "Tarifa desactivada para nuevas atenciones." : "Tarifa actualizada." };
+}
+
+async function guardarConfirmaciones(supabase, confirmaciones) {
+  const { data: total, error } = await supabase.rpc("confirmar_cargos_facturados", { p_confirmaciones: confirmaciones });
+  if (error) return { error: error.code === "P0001" ? error.message : "No se pudo vincular el recibo. Intenta nuevamente." };
+
+  revalidatePath("/gerente");
+  revalidatePath("/gerente/cargos");
+  return { total };
+}
+
+export async function registrarRecibo(cargoId, datos) {
+  await requireRol("gerente");
+  if (!idCargoValido(cargoId)) return { error: "Selecciona un cargo válido." };
+
+  const recibo = datosRecibo(datos.get("numero_recibo"), datos.get("periodo_recibo"));
+  if (!recibo) return { error: "Verifica el número de recibo y el periodo en formato AAAA-MM." };
+
+  const supabase = await createClient();
+  const resultado = await guardarConfirmaciones(supabase, [{ cargo_id: cargoId.toLowerCase(), ...recibo }]);
+  if (resultado.error) return resultado;
+  return { mensaje: resultado.total === 1 ? "Recibo vinculado." : "Este recibo ya estaba vinculado." };
 }
 
 export async function confirmarRecibos(_estado, datos) {
@@ -50,13 +72,9 @@ export async function confirmarRecibos(_estado, datos) {
     lote.set(id, { fila, cargo_id: id, numero_recibo, periodo_recibo });
   }
 
-  const { data: total, error } = await supabase.rpc("confirmar_cargos_facturados", {
-    p_confirmaciones: [...lote.values()].map(({ cargo_id, numero_recibo, periodo_recibo }) => ({ cargo_id, numero_recibo, periodo_recibo })),
-  });
-  if (error) return { error: error.code === "P0001" ? error.message : "No se pudo registrar la confirmación de facturación." };
-
-  revalidatePath("/gerente");
-  revalidatePath("/gerente/cargos");
+  const filas = [...lote.values()].map(({ cargo_id, numero_recibo, periodo_recibo }) => ({ cargo_id, numero_recibo, periodo_recibo }));
+  const { total, error } = await guardarConfirmaciones(supabase, filas);
+  if (error) return { error };
   const registrados = lote.size - total;
   const mensaje = `${total} ${total === 1 ? "cargo vinculado" : "cargos vinculados"} a recibos.`;
   return { mensaje: registrados ? `${mensaje} ${registrados} ${registrados === 1 ? "ya estaba confirmado" : "ya estaban confirmados"}.` : mensaje };

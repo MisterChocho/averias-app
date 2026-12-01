@@ -11,7 +11,7 @@ export default async function GerenteInicio() {
   return (
     <div className="space-y-6">
       {count > 0 && <Aviso titulo="Cargos fuera de garantía" acciones={<Link href="/gerente/cargos" className={btn.chico}>Ver cargos</Link>}>
-        {count} {count === 1 ? "cargo pendiente" : "cargos pendientes"} de facturación.
+        {count} {count === 1 ? "cargo con recibo pendiente" : "cargos con recibo pendiente"}.
       </Aviso>}
       <PanelRol perfil={perfil} />
     </div>

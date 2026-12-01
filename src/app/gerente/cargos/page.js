@@ -1,56 +1,69 @@
+import Link from "next/link";
 import { requireRol } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { mostrarImporte, mostrarPeriodo } from "@/lib/cargos-garantia";
-import { Aviso, Encabezado, Insignia, Tabla, Tarjeta, Vacio, btn } from "@/components/ui";
+import { Aviso, Encabezado, Tarjeta, Vacio, btn } from "@/components/ui";
 import { FormularioConfirmaciones, FormularioTarifa } from "./FormulariosCargos";
+import TablaCargos from "./TablaCargos";
 
-export default async function GerenteCargos() {
+const FILAS_POR_PAGINA = 50;
+
+export default async function GerenteCargos({ searchParams } = {}) {
   await requireRol("gerente");
+  const parametro = (await searchParams)?.pagina;
+  const pagina = typeof parametro === "string" && /^\d{1,6}$/.test(parametro) ? Math.max(1, Number(parametro)) : 1;
+  const inicio = (pagina - 1) * FILAS_POR_PAGINA;
   const supabase = await createClient();
   const [tarifa, cargos, pendientes] = await Promise.all([
     supabase.from("tarifa_fuera_garantia").select("importe").eq("id", true).maybeSingle(),
     supabase.from("cargos_fuera_garantia")
-      .select("id,codigo_orden,documento,motivo,importe,periodo_previsto,numero_recibo,periodo_recibo")
-      .order("creado_en", { ascending: false }).order("id", { ascending: false }).limit(50),
+      .select("id,codigo_orden,documento,motivo,importe,periodo_previsto,numero_recibo,periodo_recibo", { count: "exact" })
+      .order("aplicado_en", { ascending: false, nullsFirst: true })
+      .order("creado_en", { ascending: false }).order("id", { ascending: false })
+      .range(inicio, inicio + FILAS_POR_PAGINA - 1),
     supabase.from("cargos_fuera_garantia").select("id", { head: true, count: "exact" }).is("aplicado_en", null),
   ]);
+  const totalPaginas = Math.max(1, Math.ceil((cargos.count ?? 0) / FILAS_POR_PAGINA));
+  const cantidadPendiente = pendientes.count ?? 0;
 
   return (
     <div className="space-y-6">
-      <Encabezado titulo="Cargos por atención" descripcion="Revisa los cargos automáticos y envíalos a facturación."
-        acciones={<a href="/gerente/cargos/exportar" className={btn.primario}>Descargar pendientes (CSV)</a>} />
+      <Encabezado titulo="Cargos por atención" descripcion="Los cargos se registran al cerrar la orden. Vincula el recibo cuando Facturación lo confirme."
+        acciones={<a href="/gerente/cargos/exportar" className={btn.secundario}>Descargar pendientes (CSV)</a>} />
+
+      <Tarjeta titulo="Cargos registrados" icono="documento"
+        descripcion={pendientes.error ? undefined : `${cantidadPendiente} ${cantidadPendiente === 1 ? "cargo con recibo pendiente" : "cargos con recibo pendiente"}`}>
+        {cargos.data?.length > 0 ? (
+          <TablaCargos cargos={cargos.data} />
+        ) : cargos.error ? (
+          <Aviso tipo="error">No se pudieron consultar los cargos de esta página.</Aviso>
+        ) : (
+          <Vacio icono="documento" titulo={pagina === 1 ? "Todavía no hay cargos" : "Esta página está vacía"}>
+            {pagina === 1 && "Las atenciones fuera de garantía aparecerán aquí cuando se cierren."}
+          </Vacio>
+        )}
+        {(totalPaginas > 1 || pagina > 1) && (
+          <nav aria-label="Páginas de cargos" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+            <span>Página {pagina}{pagina <= totalPaginas && ` de ${totalPaginas}`}</span>
+            <div className="flex gap-2">
+              {pagina > 1 && <Link href={pagina > totalPaginas ? "/gerente/cargos" : `/gerente/cargos?pagina=${pagina - 1}`} className={btn.chicoSecundario}>{pagina > totalPaginas ? "Primera página" : "Anterior"}</Link>}
+              {pagina < totalPaginas && <Link href={`/gerente/cargos?pagina=${pagina + 1}`} className={btn.chicoSecundario}>Siguiente</Link>}
+            </div>
+          </nav>
+        )}
+      </Tarjeta>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <Tarjeta titulo="Tarifa fuera de garantía">
           {tarifa.error || !tarifa.data ? <Aviso tipo="error">No se pudo consultar la tarifa.</Aviso> :
             <FormularioTarifa importe={tarifa.data.importe} />}
         </Tarjeta>
-        <Tarjeta titulo="Confirmar recibos" icono="documento" descripcion="Carga el archivo de Facturación para vincular los cargos en un solo paso.">
-          <FormularioConfirmaciones hayPendientes={pendientes.count > 0} />
+        <Tarjeta titulo="Importación masiva" descripcion="Para lotes que Facturación devuelve como archivo CSV.">
+          <details className="space-y-4">
+            <summary className="cursor-pointer text-sm font-semibold text-marca-800">Mostrar opciones de CSV</summary>
+            <FormularioConfirmaciones hayPendientes={cantidadPendiente > 0} />
+          </details>
         </Tarjeta>
       </div>
-
-      <Tarjeta titulo="Últimos cargos" descripcion={pendientes.error ? undefined : `${pendientes.count ?? 0} pendientes de facturar · hasta 50 registros recientes`}>
-        {cargos.error ? <Aviso tipo="error">No se pudieron consultar los cargos.</Aviso> : cargos.data.length === 0 ? (
-          <Vacio icono="documento" titulo="Todavía no hay cargos">Las atenciones fuera de garantía aparecerán aquí cuando se cierren.</Vacio>
-        ) : (
-          <Tabla columnas={["Orden", "DNI / RUC", "Motivo", "Importe", "Periodo", "Estado"]}>
-            {cargos.data.map((cargo) => (
-              <tr key={cargo.id}>
-                <td className="whitespace-nowrap p-4 font-medium">{cargo.codigo_orden}</td>
-                <td className="p-4 tabular-nums">{cargo.documento}</td>
-                <td className="min-w-48 p-4">{cargo.motivo}</td>
-                <td className="whitespace-nowrap p-4 tabular-nums">{mostrarImporte(cargo.importe)}</td>
-                <td className="whitespace-nowrap p-4">{mostrarPeriodo(cargo.periodo_recibo ?? cargo.periodo_previsto)}</td>
-                <td className="whitespace-nowrap p-4">
-                  <Insignia tono={cargo.numero_recibo ? "verde" : "ambar"} punto>{cargo.numero_recibo ? "Aplicado" : "Pendiente"}</Insignia>
-                  {cargo.numero_recibo && <p className="mt-1 text-slate-600">Recibo {cargo.numero_recibo}</p>}
-                </td>
-              </tr>
-            ))}
-          </Tabla>
-        )}
-      </Tarjeta>
     </div>
   );
 }

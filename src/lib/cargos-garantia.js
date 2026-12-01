@@ -28,6 +28,17 @@ const CODIGO_ORDEN = /^OR-\d{1,20}$/i;
 const NUMERO_RECIBO = /^[a-zA-Z0-9][a-zA-Z0-9 ./_-]{0,59}$/;
 const PERIODO_RECIBO = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
+export function idCargoValido(valor) {
+  return typeof valor === "string" && ID_CARGO.test(valor);
+}
+
+export function datosRecibo(numero, periodo) {
+  const numero_recibo = typeof numero === "string" ? numero.trim() : "";
+  const periodo_recibo = typeof periodo === "string" ? periodo.trim() : "";
+  if (!NUMERO_RECIBO.test(numero_recibo) || !PERIODO_RECIBO.test(periodo_recibo)) return null;
+  return { numero_recibo, periodo_recibo };
+}
+
 export function leerConfirmaciones(texto) {
   if (typeof texto !== "string" || texto.length > MAXIMO_ARCHIVO_RECIBOS) {
     return { error: "Selecciona un archivo CSV de hasta 256 KB." };
@@ -36,12 +47,15 @@ export function leerConfirmaciones(texto) {
   const filas = leerFilasCSV(texto.replace(/^\uFEFF?(?:[ \t]*\r?\n)*/, ""));
   if (!filas?.length) return { error: "Revisa el formato del lote. El CSV está vacío o tiene comillas sin cerrar." };
 
-  const sinCabecera = ID_CARGO.test(filas[0][0]);
+  const sinCabecera = idCargoValido(filas[0][0]);
   const cabecera = sinCabecera ? ["cargo_id", "numero_recibo", "periodo_recibo"] : filas[0].map((campo) => campo.toLowerCase());
   const id = cabecera.indexOf("cargo_id");
   const orden = cabecera.findIndex((campo) => campo === "orden" || campo === "codigo_orden");
   const recibo = cabecera.indexOf("numero_recibo");
   const periodo = cabecera.indexOf("periodo_recibo");
+  if (recibo < 0 && periodo < 0 && id >= 0 && cabecera.includes("periodo_previsto")) {
+    return { error: "Este archivo contiene cargos pendientes. Registra el recibo desde la tabla o usa la plantilla para confirmar un lote." };
+  }
   if ((id < 0 && orden < 0) || recibo < 0 || periodo < 0) {
     return { error: "Revisa el formato del lote. El CSV debe incluir cargo_id u orden, numero_recibo y periodo_recibo." };
   }
@@ -59,7 +73,7 @@ export function leerConfirmaciones(texto) {
 
     if (fila.length !== cabecera.length
       || (!cargoId && !codigoOrden)
-      || (cargoId && !ID_CARGO.test(cargoId))
+      || (cargoId && !idCargoValido(cargoId))
       || (codigoOrden && !CODIGO_ORDEN.test(codigoOrden))) {
       return { error: `Revisa el formato del lote. Verifica el ID de cargo o el código de orden en la fila ${numero}.` };
     }
@@ -67,15 +81,15 @@ export function leerConfirmaciones(texto) {
       sinRecibo++;
       continue;
     }
-    if (!NUMERO_RECIBO.test(numeroRecibo) || !PERIODO_RECIBO.test(periodoRecibo)) {
+    const reciboValido = datosRecibo(numeroRecibo, periodoRecibo);
+    if (!reciboValido) {
       return { error: `Revisa el formato del lote. Verifica el número de recibo y el periodo AAAA-MM en la fila ${numero}.` };
     }
     confirmaciones.push({
       fila: numero,
       cargo_id: cargoId.toLowerCase(),
       orden: codigoOrden.toUpperCase(),
-      numero_recibo: numeroRecibo,
-      periodo_recibo: periodoRecibo,
+      ...reciboValido,
     });
     if (confirmaciones.length > MAXIMO_CONFIRMACIONES) return { error: `El archivo permite hasta ${MAXIMO_CONFIRMACIONES} confirmaciones por lote.` };
   }
