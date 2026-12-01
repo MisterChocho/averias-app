@@ -49,6 +49,41 @@ describe("Cargos fuera de garantía", () => {
     expect(falso.llamadas).toHaveLength(0);
   });
 
+  it("vincula por orden aunque el CSV de facturación tenga columnas adicionales", async () => {
+    falso.tabla("cargos_fuera_garantia", { data: [{ id: ID, codigo_orden: "OR-000020" }], error: null });
+    falso.rpc("confirmar_cargos_facturados", { data: 1, error: null });
+    const texto = '\uFEFForden;descripcion;periodo_recibo;numero_recibo\r\n'
+      + 'OR-000020;"Visita; equipo ""A""\nRepuesto";2027-01;F001-37\r\n'
+      + 'OR-000015;"Sin confirmar";;';
+
+    expect((await confirmarRecibos(null, datos("confirmaciones", texto))).mensaje).toMatch(/^1 cargo vinculado/);
+    expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["in", ["codigo_orden", ["OR-000020"]]]);
+    expect(falso.llamadasA("confirmar_cargos_facturados")[0].args.p_confirmaciones).toEqual([
+      { cargo_id: ID, numero_recibo: "F001-37", periodo_recibo: "2027-01" },
+    ]);
+  });
+
+  it("detiene el lote si el ID y la orden se refieren a cargos distintos", async () => {
+    falso.tabla("cargos_fuera_garantia", { data: [{ id: ID, codigo_orden: "OR-000020" }], error: null });
+    const otro = "00000000-0000-4000-8000-000000000002";
+    const texto = `cargo_id,orden,numero_recibo,periodo_recibo\n${otro},OR-000020,F001-37,2027-01`;
+    expect((await confirmarRecibos(null, datos("confirmaciones", texto))).error).toMatch(/fila 2 no corresponde/);
+    expect(falso.llamadasA("confirmar_cargos_facturados")).toHaveLength(0);
+  });
+
+  it("rechaza dos recibos para un mismo cargo, aun si las filas usan referencias distintas", async () => {
+    falso.tabla("cargos_fuera_garantia", { data: [{ id: ID, codigo_orden: "OR-000020" }], error: null });
+    const texto = `cargo_id,orden,numero_recibo,periodo_recibo\n${ID},,F001-37,2027-01\n,OR-000020,F001-38,2027-01`;
+    expect((await confirmarRecibos(null, datos("confirmaciones", texto))).error).toMatch(/asignan recibos o periodos distintos/);
+    expect(falso.llamadasA("confirmar_cargos_facturados")).toHaveLength(0);
+  });
+
+  it("acepta que el mismo lote se vuelva a cargar", async () => {
+    falso.rpc("confirmar_cargos_facturados", { data: 0, error: null });
+    const texto = `${ID},F001-37,2027-01`;
+    expect((await confirmarRecibos(null, datos("confirmaciones", texto))).mensaje).toMatch(/1 ya estaba confirmado/);
+  });
+
   it("el cliente no puede descargar documentos de facturación", async () => {
     getUsuarioActual.mockResolvedValue({ perfil: { rol: "cliente" } });
     expect((await exportarCargos()).status).toBe(403);
@@ -67,5 +102,26 @@ describe("Cargos fuera de garantía", () => {
     expect(contenido).toContain(`"${ID}","DNI","01234567","OR-01"`);
     expect(contenido).toContain('"RUC","00201234567","OR-02"');
     expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["is", ["aplicado_en", null]]);
+  });
+
+  it("permite devolver la plantilla rellena sin reescribir la referencia de la orden", async () => {
+    getUsuarioActual.mockResolvedValue({ perfil: { rol: "gerente" } });
+    falso.tabla("cargos_fuera_garantia", { data: [
+      { id: ID, documento: "01234567", codigo_orden: "OR-000020", importe: "40", periodo_previsto: "2027-01-01" },
+    ], error: null });
+    const respuesta = await exportarCargos(new Request("https://orsted.test/gerente/cargos/exportar?plantilla=1"));
+    const plantilla = await respuesta.text();
+    expect(respuesta.headers.get("Content-Disposition")).toContain("plantilla-recibos.csv");
+    expect(plantilla).toMatch(/periodo_previsto,numero_recibo,periodo_recibo\r\n/);
+    expect(plantilla).toMatch(/"2027-01",,$/);
+    expect((await confirmarRecibos(null, datos("confirmaciones", plantilla))).error).toMatch(/todavía no contiene recibos/);
+
+    falso.tabla("cargos_fuera_garantia", { data: [{ id: ID, codigo_orden: "OR-000020" }], error: null });
+    falso.rpc("confirmar_cargos_facturados", { data: 1, error: null });
+    const devuelto = plantilla.replace(/,,$/, ",F001-39,2027-02");
+    expect((await confirmarRecibos(null, datos("confirmaciones", devuelto))).mensaje).toMatch(/^1 cargo vinculado/);
+    expect(falso.llamadasA("confirmar_cargos_facturados")[0].args.p_confirmaciones).toEqual([
+      { cargo_id: ID, numero_recibo: "F001-39", periodo_recibo: "2027-02" },
+    ]);
   });
 });

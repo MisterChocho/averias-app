@@ -23,14 +23,41 @@ export async function guardarTarifa(_estado, datos) {
 
 export async function confirmarRecibos(_estado, datos) {
   await requireRol("gerente");
-  const confirmaciones = leerConfirmaciones(datos.get("confirmaciones"));
-  if (!confirmaciones) return { error: "Revisa el formato del lote. Ingresa de 1 a 500 filas con ID, número de recibo y periodo AAAA-MM." };
+  const { confirmaciones, error: errorFormato } = leerConfirmaciones(datos.get("confirmaciones"));
+  if (errorFormato) return { error: errorFormato };
 
   const supabase = await createClient();
-  const { data: total, error } = await supabase.rpc("confirmar_cargos_facturados", { p_confirmaciones: confirmaciones });
+  const codigos = [...new Set(confirmaciones.map((fila) => fila.orden).filter(Boolean))];
+  const cargoPorOrden = new Map();
+  for (let i = 0; i < codigos.length; i += 100) {
+    const { data, error } = await supabase.from("cargos_fuera_garantia")
+      .select("id,codigo_orden").in("codigo_orden", codigos.slice(i, i + 100));
+    if (error) return { error: "No se pudieron consultar las órdenes del lote. Vuelve a intentarlo." };
+    for (const cargo of data) {
+      cargoPorOrden.set(cargo.codigo_orden, cargoPorOrden.has(cargo.codigo_orden) ? null : cargo.id);
+    }
+  }
+
+  const lote = new Map();
+  for (const { fila, cargo_id, orden, numero_recibo, periodo_recibo } of confirmaciones) {
+    const id = orden ? cargoPorOrden.get(orden) : cargo_id;
+    if (!id) return { error: `La orden ${orden} de la fila ${fila} no identifica un cargo único. Revisa la referencia.` };
+    if (cargo_id && cargo_id !== id) return { error: `El ID del cargo de la fila ${fila} no corresponde a la orden ${orden}.` };
+    const previa = lote.get(id);
+    if (previa && (previa.numero_recibo !== numero_recibo || previa.periodo_recibo !== periodo_recibo)) {
+      return { error: `Las filas ${previa.fila} y ${fila} asignan recibos o periodos distintos al mismo cargo.` };
+    }
+    lote.set(id, { fila, cargo_id: id, numero_recibo, periodo_recibo });
+  }
+
+  const { data: total, error } = await supabase.rpc("confirmar_cargos_facturados", {
+    p_confirmaciones: [...lote.values()].map(({ cargo_id, numero_recibo, periodo_recibo }) => ({ cargo_id, numero_recibo, periodo_recibo })),
+  });
   if (error) return { error: error.code === "P0001" ? error.message : "No se pudo registrar la confirmación de facturación." };
 
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
-  return { mensaje: `${total} ${total === 1 ? "cargo vinculado" : "cargos vinculados"} a recibos. Las confirmaciones ya registradas se conservan.` };
+  const registrados = lote.size - total;
+  const mensaje = `${total} ${total === 1 ? "cargo vinculado" : "cargos vinculados"} a recibos.`;
+  return { mensaje: registrados ? `${mensaje} ${registrados} ${registrados === 1 ? "ya estaba confirmado" : "ya estaban confirmados"}.` : mensaje };
 }

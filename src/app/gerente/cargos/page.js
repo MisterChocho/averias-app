@@ -20,13 +20,13 @@ export default async function GerenteCargos() {
       <Encabezado titulo="Cargos por atención" descripcion="Revisa los cargos automáticos y envíalos a facturación."
         acciones={<a href="/gerente/cargos/exportar" className={btn.primario}>Descargar pendientes (CSV)</a>} />
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
         <Tarjeta titulo="Tarifa fuera de garantía">
           {tarifa.error || !tarifa.data ? <Aviso tipo="error">No se pudo consultar la tarifa.</Aviso> :
             <FormularioTarifa importe={tarifa.data.importe} />}
         </Tarjeta>
-        <Tarjeta titulo="Recibos confirmados" descripcion="Registra el lote cuando el área de facturación confirme la inclusión.">
-          <FormularioConfirmaciones />
+        <Tarjeta titulo="Confirmar recibos" icono="documento" descripcion="Carga el archivo de Facturación para vincular los cargos en un solo paso.">
+          <FormularioConfirmaciones hayPendientes={pendientes.count > 0} />
         </Tarjeta>
       </div>
 
