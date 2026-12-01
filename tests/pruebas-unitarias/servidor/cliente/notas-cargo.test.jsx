@@ -24,6 +24,7 @@ const nota = {
   codigo_cliente: "CLI-00001",
   tipo_documento: "DNI",
   documento_enmascarado: "••••4567",
+  aprobado: true,
   numero_recibo: "RECIBO-INTERNO-001",
   periodo_recibo: "2027-01-01",
 };
@@ -41,18 +42,20 @@ describe("Notas de cargo del cliente", () => {
     expect(screen.getByText(nota.titular)).toBeVisible();
     expect(screen.getByText(nota.documento_enmascarado)).toBeVisible();
     expect(screen.getByText(nota.motivo)).toBeVisible();
+    expect(screen.getByText("Aprobado", { exact: true })).toBeVisible();
     expect(screen.getByText(/S\/\s*40\.00/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Imprimir o guardar PDF" })).toBeVisible();
     expect(screen.queryByText(/RECIBO-INTERNO-001|periodo facturado/i)).not.toBeInTheDocument();
   });
 
   it("enlaza la nota desde Mis avisos y muestra solo los datos operativos del cargo", async () => {
-    falso.rpc("listar_notas_cargo", { data: [nota], error: null });
+    falso.rpc("listar_notas_cargo", { data: [{ ...nota, aprobado: false }], error: null });
     render(await ClienteAvisos());
 
     expect(falso.llamadasA("listar_notas_cargo")[0].args).toEqual({ p_cargo_id: null });
     expect(screen.getByRole("link", { name: /ver nota de cargo de la orden OR-000014/i }))
       .toHaveAttribute("href", `/cliente/avisos/cargos/${nota.id}`);
+    expect(screen.getByText("En revisión")).toBeVisible();
     expect(screen.queryByText(/RECIBO-INTERNO-001|todavía no tienes avisos/i)).not.toBeInTheDocument();
   });
 

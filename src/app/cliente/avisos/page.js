@@ -7,7 +7,7 @@ import ListaAvisos from "./ListaAvisos";
 import { consultarMisCargos } from "./cargos/ConsultaCargos";
 import { mostrarFechaCargo, mostrarImporte } from "@/lib/cargos-garantia";
 import Icono from "@/components/Icono";
-import { Encabezado, Tarjeta, Aviso, Vacio, btn } from "@/components/ui";
+import { Encabezado, Tarjeta, Aviso, Insignia, Vacio, btn } from "@/components/ui";
 
 export default async function ClienteAvisos() {
   const [res, cargos] = await Promise.all([listarAvisos(), consultarMisCargos()]);
@@ -28,6 +28,9 @@ export default async function ClienteAvisos() {
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900">Atención fuera de garantía · {mostrarImporte(cargo.importe)}</p>
                   <p className="mt-1 text-sm text-slate-600">Orden {cargo.codigo_orden} · {mostrarFechaCargo(cargo.creado_en)}</p>
+                  <div className="mt-1.5"><Insignia tono={cargo.aprobado ? "verde" : "gris"} punto>
+                    {cargo.aprobado ? "Cargo aprobado" : "En revisión"}
+                  </Insignia></div>
                 </div>
                 <Link href={`/cliente/avisos/cargos/${cargo.id}`} className={btn.chicoSecundario}
                   aria-label={`Ver nota de cargo de la orden ${cargo.codigo_orden}`}>Ver nota de cargo</Link>

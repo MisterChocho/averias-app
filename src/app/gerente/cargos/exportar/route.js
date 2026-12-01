@@ -20,7 +20,7 @@ export async function GET(request) {
   for (;;) {
     const consulta = supabase.from("cargos_fuera_garantia")
       .select("id,documento,codigo_orden,importe,periodo_previsto")
-      .is("aplicado_en", null);
+      .is("aplicado_en", null).not("aprobado_en", "is", null);
     if (plantilla) consulta.order("periodo_previsto");
     consulta.order("id").limit(MAXIMO_CONFIRMACIONES);
     if (ultimoId) consulta.gt("id", ultimoId);

@@ -39,6 +39,7 @@ export default async function NotaCargo({ params }) {
             <Dato etiqueta={cargo.tipo_documento} valor={cargo.documento_enmascarado} />
             <Dato etiqueta="Código de cliente" valor={cargo.codigo_cliente} />
             <Dato etiqueta="Fecha de registro" valor={<time dateTime={cargo.creado_en}>{mostrarFechaCargo(cargo.creado_en)}</time>} />
+            <Dato etiqueta="Estado del cargo" valor={cargo.aprobado ? "Aprobado" : "En revisión"} />
           </dl>
 
           <section className="nota-cargo-concepto" aria-labelledby="nota-cargo-concepto">

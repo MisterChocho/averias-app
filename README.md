@@ -141,8 +141,10 @@ src/
 1. Aplica `supabase/30_cargos_fuera_garantia.sql` en el entorno de la aplicación después de los scripts de cierre, avisos e historial.
 2. En **Gerente → Cargos**, configura la tarifa de reparación en soles. Queda desactivada hasta que gerencia guarde el importe. Cambiarla afecta los cierres futuros.
 3. Al cerrar una orden, el técnico puede indicar si hubo daño atribuible al cliente y escribir el motivo junto con la evidencia. La base toma el DNI o RUC de la ficha asociada a la orden y registra el cargo en la misma transacción que el cierre. La nota imprimible aparece en **Cliente → Mis avisos** con los datos del titular y del cargo.
-4. Descarga los pendientes en **Gerente → Cargos** y entrega el CSV a facturación. Conserva `cargo_id` como referencia única al importar, `documento` como texto y `periodo_previsto` como periodo sugerido. El periodo inicial es el mes siguiente en Lima.
-5. Si Facturación ya confirmó un recibo, elige **Registrar recibo** en la fila de la orden e ingresa el número. La pantalla propone el periodo previsto y permite ajustarlo al periodo real.
-6. Para varios cargos, abre **Importación masiva** y carga el CSV que devuelve Facturación. El archivo debe incluir `cargo_id` u `orden`, además de `numero_recibo` y `periodo_recibo` en formato `AAAA-MM`. Puedes descargar una plantilla con hasta 500 pendientes. Las filas con ambas columnas de recibo vacías siguen pendientes.
+4. En **Gerente → Cargos**, pulsa **Aprobar cargo**. La aprobación conserva los datos registrados al cerrar la orden, guarda quién aprobó y actualiza el estado de la nota del cliente.
+5. **Descargar aprobados (CSV)** prepara el lote para Facturación. Conserva `cargo_id` como referencia única, `documento` como texto y `periodo_previsto` como periodo sugerido. El periodo inicial es el mes siguiente en Lima.
+6. Cuando Facturación emita los recibos, sus referencias se pueden vincular individualmente o mediante **Importación masiva**. El archivo debe incluir `cargo_id` u `orden`, además de `numero_recibo` y `periodo_recibo` en formato `AAAA-MM`.
 
 Para actualizar un entorno existente, primero aplica `supabase/31_notas_cargo_cliente.sql`, luego publica la app y finalmente aplica `supabase/32_cargos_lectura_gerencia.sql`. Así los clientes pasan a consultar las notas mediante su función de lectura antes de restringir el acceso a la tabla de facturación.
+
+Aplica `supabase/33_aprobar_cargos.sql` antes de publicar la pantalla de aprobación. Los cargos con un recibo ya vinculado se muestran como aprobados.

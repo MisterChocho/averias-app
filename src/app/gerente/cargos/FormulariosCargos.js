@@ -126,7 +126,7 @@ export function FormularioConfirmaciones({ hayPendientes }) {
       )}
       {estado?.error && <Aviso tipo="error">{estado.error}</Aviso>}
       {estado?.mensaje && <Aviso tipo="exito">{estado.mensaje}</Aviso>}
-      {hayPendientes && <a href="/gerente/cargos/exportar?plantilla=1" className={btn.enlace}>Descargar plantilla con pendientes</a>}
+      {hayPendientes && <a href="/gerente/cargos/exportar?plantilla=1" className={btn.enlace}>Descargar plantilla de cargos aprobados</a>}
     </form>
   );
 }

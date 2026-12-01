@@ -21,12 +21,32 @@ export async function guardarTarifa(_estado, datos) {
   return { mensaje: desactivar ? "Tarifa desactivada para nuevas atenciones." : "Tarifa actualizada." };
 }
 
+export async function aprobarCargo(cargoId) {
+  await requireRol("gerente");
+  if (!idCargoValido(cargoId)) return { error: "Selecciona un cargo válido." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("aprobar_cargo", { p_cargo_id: cargoId.toLowerCase() });
+  if (error || typeof data !== "boolean") {
+    return { error: error?.code === "P0001" ? error.message : "No se pudo aprobar el cargo. Intenta nuevamente." };
+  }
+
+  revalidatePath("/gerente");
+  revalidatePath("/gerente/cargos");
+  revalidatePath("/cliente/avisos");
+  revalidatePath(`/cliente/avisos/cargos/${cargoId.toLowerCase()}`);
+  return { aprobado: true };
+}
+
 async function guardarConfirmaciones(supabase, confirmaciones) {
   const { data: total, error } = await supabase.rpc("confirmar_cargos_facturados", { p_confirmaciones: confirmaciones });
   if (error) return { error: error.code === "P0001" ? error.message : "No se pudo vincular el recibo. Intenta nuevamente." };
 
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
+  revalidatePath("/cliente/avisos");
+  // Una confirmación de Facturación también puede cerrar la revisión de un cargo anterior.
+  revalidatePath("/cliente/avisos/cargos/[id]", "page");
   return { total };
 }
 

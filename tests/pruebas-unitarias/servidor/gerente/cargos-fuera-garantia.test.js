@@ -9,7 +9,8 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 
 import { getUsuarioActual, requireRol } from "@/lib/auth";
-import { confirmarRecibos, guardarTarifa, registrarRecibo } from "@/app/gerente/cargos/actions";
+import { revalidatePath } from "next/cache";
+import { aprobarCargo, confirmarRecibos, guardarTarifa, registrarRecibo } from "@/app/gerente/cargos/actions";
 import { GET as exportarCargos } from "@/app/gerente/cargos/exportar/route";
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -23,6 +24,20 @@ function datos(campo, valor) {
 beforeEach(() => falso.reset());
 
 describe("Cargos fuera de garantía", () => {
+  it.each([true, false])("aprueba por ID y actualiza la misma nota del cliente (cambio nuevo: %s)", async (data) => {
+    falso.rpc("aprobar_cargo", { data, error: null });
+    expect(await aprobarCargo(ID)).toEqual({ aprobado: true });
+    expect(requireRol).toHaveBeenCalledWith("gerente");
+    expect(falso.llamadasA("aprobar_cargo")[0].args).toEqual({ p_cargo_id: ID });
+    expect(revalidatePath).toHaveBeenCalledWith(`/cliente/avisos/cargos/${ID}`);
+  });
+
+  it("muestra el error si el cargo ya no existe", async () => {
+    falso.rpc("aprobar_cargo", { data: null, error: { code: "P0001", message: "El cargo no existe." } });
+    expect(await aprobarCargo(ID)).toEqual({ error: "El cargo no existe." });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("rechaza una tarifa inválida antes de modificarla", async () => {
     expect((await guardarTarifa(null, datos("importe", "30,123"))).error).toMatch(/dos decimales/);
     expect(requireRol).toHaveBeenCalledWith("gerente");
@@ -124,6 +139,7 @@ describe("Cargos fuera de garantía", () => {
     expect(contenido).toContain(`"${ID}","DNI","01234567","OR-01"`);
     expect(contenido).toContain('"RUC","00201234567","OR-02"');
     expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["is", ["aplicado_en", null]]);
+    expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["not", ["aprobado_en", "is", null]]);
     expect((await confirmarRecibos(null, datos("confirmaciones", contenido))).error).toMatch(/Registra el recibo desde la tabla/);
     expect(falso.llamadasA("confirmar_cargos_facturados")).toHaveLength(0);
   });

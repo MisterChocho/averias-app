@@ -13,25 +13,30 @@ export default async function GerenteCargos({ searchParams } = {}) {
   const pagina = typeof parametro === "string" && /^\d{1,6}$/.test(parametro) ? Math.max(1, Number(parametro)) : 1;
   const inicio = (pagina - 1) * FILAS_POR_PAGINA;
   const supabase = await createClient();
-  const [tarifa, cargos, pendientes] = await Promise.all([
+  const [tarifa, cargos, pendientes, listos] = await Promise.all([
     supabase.from("tarifa_fuera_garantia").select("importe").eq("id", true).maybeSingle(),
     supabase.from("cargos_fuera_garantia")
-      .select("id,codigo_orden,documento,motivo,importe,periodo_previsto,numero_recibo,periodo_recibo", { count: "exact" })
+      .select("id,codigo_orden,documento,motivo,importe,periodo_previsto,numero_recibo,periodo_recibo,aprobado_en", { count: "exact" })
+      .order("aprobado_en", { ascending: false, nullsFirst: true })
       .order("aplicado_en", { ascending: false, nullsFirst: true })
       .order("creado_en", { ascending: false }).order("id", { ascending: false })
       .range(inicio, inicio + FILAS_POR_PAGINA - 1),
-    supabase.from("cargos_fuera_garantia").select("id", { head: true, count: "exact" }).is("aplicado_en", null),
+    supabase.from("cargos_fuera_garantia").select("id", { head: true, count: "exact" })
+      .is("aplicado_en", null).is("aprobado_en", null),
+    supabase.from("cargos_fuera_garantia").select("id", { head: true, count: "exact" })
+      .is("aplicado_en", null).not("aprobado_en", "is", null),
   ]);
   const totalPaginas = Math.max(1, Math.ceil((cargos.count ?? 0) / FILAS_POR_PAGINA));
   const cantidadPendiente = pendientes.count ?? 0;
+  const cantidadLista = listos.count ?? 0;
 
   return (
     <div className="space-y-6">
-      <Encabezado titulo="Cargos por atención" descripcion="Los cargos se registran al cerrar la orden. Vincula el recibo cuando Facturación lo confirme."
-        acciones={<a href="/gerente/cargos/exportar" className={btn.secundario}>Descargar pendientes (CSV)</a>} />
+      <Encabezado titulo="Cargos por atención" descripcion="Aprueba los cargos desde su orden para incluirlos en el lote de Facturación."
+        acciones={cantidadLista > 0 && <a href="/gerente/cargos/exportar" className={btn.secundario}>Descargar aprobados (CSV)</a>} />
 
       <Tarjeta titulo="Cargos registrados" icono="documento"
-        descripcion={pendientes.error ? undefined : `${cantidadPendiente} ${cantidadPendiente === 1 ? "cargo con recibo pendiente" : "cargos con recibo pendiente"}`}>
+        descripcion={pendientes.error || listos.error ? undefined : `${cantidadPendiente} por aprobar · ${cantidadLista} para facturación`}>
         {cargos.data?.length > 0 ? (
           <TablaCargos cargos={cargos.data} />
         ) : cargos.error ? (
@@ -60,7 +65,7 @@ export default async function GerenteCargos({ searchParams } = {}) {
         <Tarjeta titulo="Importación masiva" descripcion="Para lotes que Facturación devuelve como archivo CSV.">
           <details className="space-y-4">
             <summary className="cursor-pointer text-sm font-semibold text-marca-800">Mostrar opciones de CSV</summary>
-            <FormularioConfirmaciones hayPendientes={cantidadPendiente > 0} />
+            <FormularioConfirmaciones hayPendientes={cantidadLista > 0} />
           </details>
         </Tarjeta>
       </div>
