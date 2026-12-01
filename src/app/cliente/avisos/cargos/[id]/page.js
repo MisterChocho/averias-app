@@ -1,32 +1,57 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Aviso, Dato, Encabezado, Tarjeta } from "@/components/ui";
-import { mostrarImporte, mostrarPeriodo } from "@/lib/cargos-garantia";
+import MarcaOrsted from "@/components/MarcaOrsted";
+import Icono from "@/components/Icono";
+import { Aviso, Dato, btn } from "@/components/ui";
+import { mostrarFechaCargo, mostrarImporte } from "@/lib/cargos-garantia";
 import { consultarMisCargos } from "../ConsultaCargos";
+import ImprimirNota from "../ImprimirNota";
+import "../nota-cargo.css";
 
-export default async function ConstanciaCargo({ params }) {
+export default async function NotaCargo({ params }) {
   const { id } = await params;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const { data: cargo, error } = await consultarMisCargos(id);
   if (!error && !cargo) notFound();
 
   return (
-    <div className="space-y-6">
-      <Encabezado titulo="Constancia de cargo" descripcion="Atención fuera de garantía"
-        volver={{ href: "/cliente/avisos", texto: "Mis avisos" }} />
-      {error ? <Aviso tipo="error">No se pudo cargar la constancia.</Aviso> : (
-        <Tarjeta titulo={`Orden ${cargo.codigo_orden}`} icono="documento">
-          <dl className="grid gap-5 sm:grid-cols-2">
-            <Dato etiqueta="Importe" valor={mostrarImporte(cargo.importe)} />
-            <Dato etiqueta={cargo.documento.length === 8 ? "DNI del titular" : "RUC del titular"}
-              valor={`${"•".repeat(cargo.documento.length - 4)}${cargo.documento.slice(-4)}`} />
-            <Dato etiqueta="Estado" valor={cargo.numero_recibo ? "Aplicado al recibo" : "Pendiente de facturar"} />
-            <Dato etiqueta={cargo.numero_recibo ? "Periodo facturado" : "Periodo previsto"} valor={mostrarPeriodo(cargo.periodo_recibo ?? cargo.periodo_previsto)} />
-            {cargo.numero_recibo && <Dato etiqueta="Número de recibo" valor={cargo.numero_recibo} />}
-            <Dato etiqueta="Motivo" valor={cargo.motivo} />
-            <Dato etiqueta="Fecha de registro" valor={new Date(cargo.creado_en).toLocaleDateString("es-PE", { timeZone: "America/Lima" })} />
+    <div className="nota-cargo-vista">
+      <div className="nota-cargo-acciones">
+        <Link href="/cliente/avisos" className={btn.enlace}>
+          <Icono nombre="atras" className="h-4 w-4" /> Mis avisos
+        </Link>
+        {!error && <ImprimirNota />}
+      </div>
+      {error ? <Aviso tipo="error" titulo="Nota de cargo">No se pudo cargar la nota de cargo.</Aviso> : (
+        <article className="nota-cargo" aria-labelledby="nota-cargo-titulo">
+          <header className="nota-cargo-cabecera">
+            <MarcaOrsted />
+            <dl className="nota-cargo-orden">
+              <dt>Orden de servicio</dt>
+              <dd>{cargo.codigo_orden}</dd>
+            </dl>
+          </header>
+
+          <h1 id="nota-cargo-titulo">Nota de cargo</h1>
+
+          <dl className="nota-cargo-datos">
+            <Dato etiqueta="Titular" valor={cargo.titular} />
+            <Dato etiqueta={cargo.tipo_documento} valor={cargo.documento_enmascarado} />
+            <Dato etiqueta="Código de cliente" valor={cargo.codigo_cliente} />
+            <Dato etiqueta="Fecha de registro" valor={<time dateTime={cargo.creado_en}>{mostrarFechaCargo(cargo.creado_en)}</time>} />
           </dl>
-          <p className="mt-5 text-sm text-slate-600">Referencia de la constancia <span className="break-all font-mono">{cargo.id}</span></p>
-        </Tarjeta>
+
+          <section className="nota-cargo-concepto" aria-labelledby="nota-cargo-concepto">
+            <h2 id="nota-cargo-concepto">Concepto</h2>
+            <p><strong>Atención fuera de garantía</strong></p>
+            <p>{cargo.motivo}</p>
+          </section>
+
+          <dl className="nota-cargo-total">
+            <dt>Total del cargo</dt>
+            <dd>{mostrarImporte(cargo.importe)}</dd>
+          </dl>
+        </article>
       )}
     </div>
   );

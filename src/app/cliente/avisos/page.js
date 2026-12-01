@@ -5,9 +5,9 @@ import Link from "next/link";
 import { listarAvisos } from "./actions";
 import ListaAvisos from "./ListaAvisos";
 import { consultarMisCargos } from "./cargos/ConsultaCargos";
-import { mostrarImporte, mostrarPeriodo } from "@/lib/cargos-garantia";
+import { mostrarFechaCargo, mostrarImporte } from "@/lib/cargos-garantia";
 import Icono from "@/components/Icono";
-import { Encabezado, Tarjeta, Aviso, Vacio, Insignia, btn } from "@/components/ui";
+import { Encabezado, Tarjeta, Aviso, Vacio, btn } from "@/components/ui";
 
 export default async function ClienteAvisos() {
   const [res, cargos] = await Promise.all([listarAvisos(), consultarMisCargos()]);
@@ -25,16 +25,12 @@ export default async function ClienteAvisos() {
           <ul className="divide-y divide-slate-100">
             {cargos.data.map((cargo) => (
               <li key={cargo.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                <div>
-                  <p className="font-medium text-slate-900">Orden {cargo.codigo_orden} · {mostrarImporte(cargo.importe)}</p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {cargo.numero_recibo ? `Recibo ${cargo.numero_recibo}` : "Periodo previsto"} · {mostrarPeriodo(cargo.periodo_recibo ?? cargo.periodo_previsto)}
-                  </p>
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900">Atención fuera de garantía · {mostrarImporte(cargo.importe)}</p>
+                  <p className="mt-1 text-sm text-slate-600">Orden {cargo.codigo_orden} · {mostrarFechaCargo(cargo.creado_en)}</p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Insignia tono={cargo.numero_recibo ? "verde" : "ambar"} punto>{cargo.numero_recibo ? "Aplicado" : "Pendiente de facturar"}</Insignia>
-                  <Link href={`/cliente/avisos/cargos/${cargo.id}`} className={btn.chicoSecundario}>Ver constancia</Link>
-                </div>
+                <Link href={`/cliente/avisos/cargos/${cargo.id}`} className={btn.chicoSecundario}
+                  aria-label={`Ver nota de cargo de la orden ${cargo.codigo_orden}`}>Ver nota de cargo</Link>
               </li>
             ))}
           </ul>
@@ -53,15 +49,15 @@ export default async function ClienteAvisos() {
         >
           {res.error}
         </Aviso>
-      ) : res.avisos.length === 0 ? (
+      ) : res.avisos.length > 0 ? (
+        <ListaAvisos avisos={res.avisos} />
+      ) : cargos.data.length === 0 ? (
         <Tarjeta>
           <Vacio icono="ordenes" titulo="Todavía no tienes avisos">
             Cuando el estado de una de tus órdenes cambie, aparecerá aquí.
           </Vacio>
         </Tarjeta>
-      ) : (
-        <ListaAvisos avisos={res.avisos} />
-      )}
+      ) : null}
     </div>
   );
 }

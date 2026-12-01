@@ -13,6 +13,7 @@ import { PanelAnimado, Tarjeta, Aviso, Dato, Etiqueta, btn, campo } from "@/comp
 
 const MAX_FOTOS = 5;
 const MAX_MB = 5;
+const SUBIDAS_SIMULTANEAS = 3;
 const EXTENSIONES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 function fecha(valor) {
@@ -24,11 +25,12 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
   const inputRef = useRef(null);
   const urlsFotos = useRef(new Set());
   const rutasSubidas = useRef(new Map());
+  const cierreEnCurso = useRef(false);
   const [fotos, setFotos] = useState([]); // [{ archivo, url }]
   const [error, setError] = useState(null);
   const [errorFotos, setErrorFotos] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
-  const [subiendo, setSubiendo] = useState(false);
+  const [avance, setAvance] = useState(null);
   const [guardando, startTransition] = useTransition();
   const [fueraGarantia, setFueraGarantia] = useState(false);
   const [motivoCargo, setMotivoCargo] = useState("");
@@ -78,6 +80,7 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
     setConfirmando(false);
     URL.revokeObjectURL(url);
     urlsFotos.current.delete(url);
+    rutasSubidas.current.delete(url);
     setFotos((prev) => prev.filter((foto) => foto.url !== url));
   }
 
@@ -97,49 +100,62 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
   }
 
   async function cerrar() {
+    if (cierreEnCurso.current) return;
+    cierreEnCurso.current = true;
     setError(null);
-    setSubiendo(true);
 
-    // 1) Subir las fotos al bucket privado
-    const supabase = createClient();
-    const rutas = [];
-    for (const f of fotos) {
-      const subida = rutasSubidas.current.get(f.url);
-      if (subida) {
-        rutas.push(subida);
-        continue;
+    const subidas = rutasSubidas.current;
+    const pendientes = fotos.filter((foto) => !subidas.has(foto.url));
+    setAvance(fotos.length - pendientes.length);
+    try {
+      if (pendientes.length > 0) {
+        const bucket = createClient().storage.from("evidencias");
+        for (let inicio = 0; inicio < pendientes.length; inicio += SUBIDAS_SIMULTANEAS) {
+          const lote = pendientes.slice(inicio, inicio + SUBIDAS_SIMULTANEAS);
+          const resultados = await Promise.allSettled(lote.map(async ({ archivo, url }) => {
+            const ruta = `${orden.id}/${crypto.randomUUID()}.${EXTENSIONES[archivo.type]}`;
+            const { error: errorSubida } = await bucket.upload(ruta, archivo, { contentType: archivo.type, upsert: false });
+            if (errorSubida) throw errorSubida;
+            subidas.set(url, ruta);
+            setAvance((actual) => actual + 1);
+          }));
+          const fallo = resultados.find((resultado) => resultado.status === "rejected");
+          if (fallo) throw fallo.reason;
+        }
       }
-      const ruta = `${orden.id}/${crypto.randomUUID()}.${EXTENSIONES[f.archivo.type]}`;
-      const { error: errSubida } = await supabase.storage
-        .from("evidencias")
-        .upload(ruta, f.archivo, { contentType: f.archivo.type, upsert: false });
-      if (errSubida) {
-        console.error("[cerrar] subida", errSubida.message);
-        setSubiendo(false);
-        setConfirmando(false);
-        return setError("No se pudo subir una de las fotografías. La orden sigue abierta; intenta nuevamente.");
-      }
-      rutasSubidas.current.set(f.url, ruta);
-      rutas.push(ruta);
+    } catch (errorSubida) {
+      console.error("[cerrar] subida", errorSubida?.message);
+      cierreEnCurso.current = false;
+      setAvance(null);
+      setConfirmando(false);
+      setError("Algunas fotos no se pudieron subir. Al reintentar, se conservarán las que ya se subieron.");
+      return;
     }
-    setSubiendo(false);
+    setAvance(null);
 
-    // 2) Registrar evidencias y cerrar la orden
     startTransition(async () => {
-      const r = await cerrarOrden({
-        ordenId: orden.id,
-        rutas,
-        ...(fueraGarantia && { cargo: { motivo: motivoCargo.trim(), importeEsperado: tarifa } }),
-      });
-      if (!r.ok) {
+      try {
+        const r = await cerrarOrden({
+          ordenId: orden.id,
+          rutas: fotos.map((foto) => subidas.get(foto.url)),
+          ...(fueraGarantia && { cargo: { motivo: motivoCargo.trim(), importeEsperado: tarifa } }),
+        });
+        if (!r.ok) {
+          setConfirmando(false);
+          setError(r.error);
+          return;
+        }
+        router.push(`/tecnico/mis-ordenes?cerrada=${encodeURIComponent(r.codigo)}`);
+      } catch {
         setConfirmando(false);
-        return setError(r.error);
+        setError("No se pudo verificar el cierre. Revisa Mis órdenes antes de volver a intentarlo.");
+      } finally {
+        cierreEnCurso.current = false;
       }
-      router.push(`/tecnico/mis-ordenes?cerrada=${encodeURIComponent(r.codigo)}`);
-      router.refresh();
     });
   }
 
+  const subiendo = avance !== null;
   const ocupado = subiendo || guardando;
 
   return (
@@ -246,7 +262,9 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={cerrar} disabled={ocupado} className={btn.primario}>
               <Icono nombre="check" className="h-4 w-4" />
-              {subiendo ? "Subiendo fotos..." : guardando ? "Cerrando..." : "Sí, cerrar orden"}
+              <span aria-live="polite">
+                {subiendo ? `Subiendo ${avance} de ${fotos.length}…` : guardando ? "Cerrando…" : "Sí, cerrar orden"}
+              </span>
             </button>
             <button type="button" onClick={() => setConfirmando(false)} disabled={ocupado} className={btn.secundario}>
               Revisar

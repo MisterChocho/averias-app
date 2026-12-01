@@ -9,6 +9,10 @@ export function mostrarImporte(importe) {
   return new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" }).format(Number(importe));
 }
 
+export function mostrarFechaCargo(fecha) {
+  return new Intl.DateTimeFormat("es-PE", { dateStyle: "medium", timeZone: "America/Lima" }).format(new Date(fecha));
+}
+
 export function mostrarPeriodo(periodo) {
   return new Intl.DateTimeFormat("es-PE", { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${periodo}T00:00:00Z`));

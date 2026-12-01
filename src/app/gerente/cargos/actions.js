@@ -32,6 +32,5 @@ export async function confirmarRecibos(_estado, datos) {
 
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
-  revalidatePath("/cliente/avisos");
   return { mensaje: `${total} ${total === 1 ? "cargo vinculado" : "cargos vinculados"} a recibos. Las confirmaciones ya registradas se conservan.` };
 }

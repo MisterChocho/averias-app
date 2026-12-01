@@ -1,0 +1,135 @@
+.nota-cargo-vista {
+  width: min(100%, 45rem);
+  margin-inline: auto;
+}
+
+.nota-cargo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.nota-cargo {
+  --nota-borde: #d8e4eb;
+  display: grid;
+  gap: 1.6rem;
+  border: 1px solid var(--nota-borde);
+  border-top: 4px solid #178a99;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: clamp(1.15rem, 5vw, 2.65rem);
+  color: #132b43;
+  box-shadow: 0 14px 32px -24px #0b233b70;
+  overflow-wrap: anywhere;
+}
+
+.nota-cargo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.25rem;
+}
+
+.nota-cargo .marca-orsted {
+  --marca-titulo: 1.25rem;
+  width: 8.5rem;
+  color: #132b43;
+  filter: none;
+}
+
+.nota-cargo .marca-orsted-texto > span {
+  color: #335a6d;
+}
+
+.nota-cargo-orden dt,
+.nota-cargo-concepto h2,
+.nota-cargo-total dt {
+  color: #45637b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+}
+
+.nota-cargo-orden dd {
+  margin-top: 0.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota-cargo h1 {
+  font-size: clamp(2rem, 5vw, 2.85rem);
+  font-weight: 760;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.nota-cargo-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem 1.5rem;
+  border-block: 1px solid var(--nota-borde);
+  padding-block: 1rem;
+}
+
+.nota-cargo-concepto {
+  display: grid;
+  gap: 0.4rem;
+  line-height: 1.5;
+}
+
+.nota-cargo-concepto p:last-child {
+  color: #40566d;
+  white-space: pre-wrap;
+}
+
+.nota-cargo-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 1rem;
+  border: 1px solid #b4dce1;
+  border-radius: 0.55rem;
+  background: #eef8f9;
+  padding: 0.75rem 1rem;
+}
+
+.nota-cargo-total dd {
+  color: #085260;
+  font-size: 1.7rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .marco-app:has(.nota-cargo) {
+    min-height: 0;
+    background: #fff;
+  }
+
+  .marco-app:has(.nota-cargo) :is(.barra-app, .navegacion-app, .salto-contenido, .nexus-ruta),
+  .nota-cargo-acciones {
+    display: none;
+  }
+
+  .marco-app:has(.nota-cargo) .marco-cuerpo {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+
+  .marco-app:has(.nota-cargo) .contenido-app {
+    width: 100%;
+    padding: 0;
+  }
+
+  .nota-cargo {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}

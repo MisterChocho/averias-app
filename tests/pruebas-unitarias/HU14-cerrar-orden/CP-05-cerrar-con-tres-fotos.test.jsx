@@ -106,6 +106,48 @@ describe("HU14 Cerrar orden", () => {
     expect(selector).toBeDisabled();
   });
 
+  it("sube en paralelo y, si falla una foto, reintenta solo esa foto", async () => {
+    const user = userEvent.setup();
+    const orden = crearOrdenCierre();
+    const server = prepararSupabaseCierre({ tecnico: tecnicoActivo, orden });
+    const browser = prepararStorageCierre();
+    const respuestas = [];
+    browser.upload.mockImplementation(() => new Promise((resolve) => respuestas.push(resolve)));
+    dependencias.createServerClient.mockResolvedValue(server.supabase);
+    dependencias.createBrowserClient.mockReturnValue(browser.supabase);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      render(<FormularioCierre orden={orden} atenciones={orden.atenciones} />);
+      const fotos = ["frente", "cable", "salida"].map((nombre) => new File(["foto"], `${nombre}.jpg`, { type: "image/jpeg" }));
+      await user.upload(screen.getByLabelText(/Fotografías/), fotos);
+      await user.click(screen.getByRole("button", { name: "Cerrar orden" }));
+      await user.click(screen.getByRole("button", { name: "Sí, cerrar orden" }));
+
+      expect(browser.upload).toHaveBeenCalledTimes(3);
+      expect(server.supabase.rpc).not.toHaveBeenCalled();
+      respuestas[0]({ error: null });
+      respuestas[1]({ error: { message: "Se interrumpió la subida" } });
+      respuestas[2]({ error: null });
+      expect(await screen.findByText(/algunas fotos no se pudieron subir/i)).toBeVisible();
+      expect(server.supabase.rpc).not.toHaveBeenCalled();
+
+      browser.upload.mockResolvedValue({ error: null });
+      await user.click(screen.getByRole("button", { name: "Cerrar orden" }));
+      await user.click(screen.getByRole("button", { name: "Sí, cerrar orden" }));
+
+      await waitFor(() => {
+        expect(browser.upload).toHaveBeenCalledTimes(4);
+        expect(browser.upload.mock.calls[3][1]).toBe(fotos[1]);
+        expect(server.supabase.rpc).toHaveBeenCalledTimes(1);
+        const rutas = [0, 3, 2].map((indice) => browser.upload.mock.calls[indice][0]);
+        expect(server.supabase.rpc.mock.calls[0][1].p_rutas).toEqual(rutas);
+      });
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("programa un cargo solo cuando se confirma el daño y se adjunta evidencia", async () => {
     const user = userEvent.setup();
     const orden = crearOrdenCierre();

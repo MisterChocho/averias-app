@@ -140,6 +140,8 @@ src/
 
 1. Aplica `supabase/30_cargos_fuera_garantia.sql` en el entorno de la aplicación después de los scripts de cierre, avisos e historial.
 2. En **Gerente → Cargos**, configura la tarifa de reparación en soles. Queda desactivada hasta que gerencia guarde el importe. Cambiarla afecta los cierres futuros.
-3. Al cerrar una orden, el técnico puede indicar si hubo daño atribuible al cliente y escribir el motivo junto con la evidencia. La base toma el DNI o RUC de la ficha asociada a la orden y registra el cargo en la misma transacción que el cierre. La constancia aparece en **Cliente → Mis avisos**.
+3. Al cerrar una orden, el técnico puede indicar si hubo daño atribuible al cliente y escribir el motivo junto con la evidencia. La base toma el DNI o RUC de la ficha asociada a la orden y registra el cargo en la misma transacción que el cierre. La nota imprimible aparece en **Cliente → Mis avisos** con los datos del titular y del cargo.
 4. Descarga los pendientes en **Gerente → Cargos** y entrega el CSV a facturación. Conserva `cargo_id` como referencia única al importar, `documento` como texto y `periodo_previsto` como periodo sugerido. El periodo inicial es el mes siguiente en Lima.
-5. Cuando facturación confirme el recibo, pega el lote en **Recibos confirmados**, con una fila `cargo_id,numero_recibo,periodo_recibo` por cargo. Usa el ID del CSV y el periodo real en formato `AAAA-MM`. El mismo lote se puede repetir con las mismas referencias. La constancia muestra el recibo confirmado.
+5. Cuando facturación confirme el recibo, pega el lote en **Recibos confirmados**, con una fila `cargo_id,numero_recibo,periodo_recibo` por cargo. Usa el ID del CSV y el periodo real en formato `AAAA-MM`. El mismo lote se puede repetir con las mismas referencias. La conciliación queda disponible en gerencia.
+
+Para actualizar un entorno existente, primero aplica `supabase/31_notas_cargo_cliente.sql`, luego publica la app y finalmente aplica `supabase/32_cargos_lectura_gerencia.sql`. Así los clientes pasan a consultar las notas mediante su función de lectura antes de restringir el acceso a la tabla de facturación.
