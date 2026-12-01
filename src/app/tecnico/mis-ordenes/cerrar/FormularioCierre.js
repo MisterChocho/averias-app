@@ -5,28 +5,33 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { mostrarImporte } from "@/lib/cargos-garantia";
 import { cerrarOrden } from "./actions";
 import EstadoOrden from "@/app/agente/ordenes/EstadoOrden";
 import Icono from "@/components/Icono";
-import { PanelAnimado, Tarjeta, Aviso, Dato, Etiqueta, btn } from "@/components/ui";
+import { PanelAnimado, Tarjeta, Aviso, Dato, Etiqueta, btn, campo } from "@/components/ui";
 
 const MAX_FOTOS = 5;
 const MAX_MB = 5;
+const EXTENSIONES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 function fecha(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 }
 
-export default function FormularioCierre({ orden, atenciones }) {
+export default function FormularioCierre({ orden, atenciones, tarifa = null, errorTarifa = false }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const urlsFotos = useRef(new Set());
+  const rutasSubidas = useRef(new Map());
   const [fotos, setFotos] = useState([]); // [{ archivo, url }]
   const [error, setError] = useState(null);
   const [errorFotos, setErrorFotos] = useState(null);
   const [confirmando, setConfirmando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [guardando, startTransition] = useTransition();
+  const [fueraGarantia, setFueraGarantia] = useState(false);
+  const [motivoCargo, setMotivoCargo] = useState("");
 
   // Libera las vistas previas al salir
   useEffect(() => {
@@ -48,6 +53,10 @@ export default function FormularioCierre({ orden, atenciones }) {
     for (const a of nuevas) {
       if (!a.type.startsWith("image/")) {
         setErrorFotos(`«${a.name}» no es una imagen.`);
+        continue;
+      }
+      if (!EXTENSIONES[a.type]) {
+        setErrorFotos("Adjunta fotografías en formato JPG, PNG o WEBP.");
         continue;
       }
       if (a.size > MAX_MB * 1024 * 1024) {
@@ -79,6 +88,10 @@ export default function FormularioCierre({ orden, atenciones }) {
       setErrorFotos("Adjunta al menos una fotografía como evidencia.");
       return;
     }
+    if (fueraGarantia && (tarifa === null || motivoCargo.trim().length < 10)) {
+      setError("Describe el daño atribuible al cliente con al menos 10 caracteres y verifica la tarifa.");
+      return;
+    }
     setErrorFotos(null);
     setConfirmando(true);
   }
@@ -91,8 +104,12 @@ export default function FormularioCierre({ orden, atenciones }) {
     const supabase = createClient();
     const rutas = [];
     for (const f of fotos) {
-      const ext = (f.archivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-      const ruta = `${orden.id}/${crypto.randomUUID()}.${ext || "jpg"}`;
+      const subida = rutasSubidas.current.get(f.url);
+      if (subida) {
+        rutas.push(subida);
+        continue;
+      }
+      const ruta = `${orden.id}/${crypto.randomUUID()}.${EXTENSIONES[f.archivo.type]}`;
       const { error: errSubida } = await supabase.storage
         .from("evidencias")
         .upload(ruta, f.archivo, { contentType: f.archivo.type, upsert: false });
@@ -102,13 +119,18 @@ export default function FormularioCierre({ orden, atenciones }) {
         setConfirmando(false);
         return setError("No se pudo subir una de las fotografías. La orden sigue abierta; intenta nuevamente.");
       }
+      rutasSubidas.current.set(f.url, ruta);
       rutas.push(ruta);
     }
     setSubiendo(false);
 
     // 2) Registrar evidencias y cerrar la orden
     startTransition(async () => {
-      const r = await cerrarOrden({ ordenId: orden.id, rutas });
+      const r = await cerrarOrden({
+        ordenId: orden.id,
+        rutas,
+        ...(fueraGarantia && { cargo: { motivo: motivoCargo.trim(), importeEsperado: tarifa } }),
+      });
       if (!r.ok) {
         setConfirmando(false);
         return setError(r.error);
@@ -170,6 +192,39 @@ export default function FormularioCierre({ orden, atenciones }) {
           </div>
         </Tarjeta>
 
+        <Tarjeta titulo="Cobertura de la atención" icono="documento">
+          <label className="flex items-start gap-3 text-sm font-medium text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={fueraGarantia}
+              disabled={ocupado || confirmando || tarifa === null}
+              onChange={(ev) => { setFueraGarantia(ev.target.checked); setError(null); }}
+            />
+            Daño atribuible al cliente, fuera de garantía
+          </label>
+          <p className="mt-2 text-sm text-slate-600">
+            {tarifa !== null
+              ? `Tarifa vigente: ${mostrarImporte(tarifa)}. Al confirmar, se programará el cargo a la cuenta de este cliente.`
+              : errorTarifa ? "No se pudo consultar la tarifa de reparación." : "Aún no hay una tarifa configurada. Las atenciones se cierran sin cargo."}
+          </p>
+          {fueraGarantia && (
+            <div className="mt-4">
+              <Etiqueta htmlFor="motivo-cargo" obligatorio>Motivo del cargo</Etiqueta>
+              <textarea
+                id="motivo-cargo"
+                rows={3}
+                maxLength={500}
+                value={motivoCargo}
+                disabled={ocupado || confirmando}
+                onChange={(ev) => setMotivoCargo(ev.target.value)}
+                className={campo(false)}
+              />
+              <p className="mt-1 text-sm text-slate-600">Describe el daño visible en la evidencia. El motivo aparecerá en la constancia del cliente.</p>
+            </div>
+          )}
+        </Tarjeta>
+
         {error && <Aviso tipo="error">{error}</Aviso>}
 
         {!confirmando && (
@@ -185,6 +240,9 @@ export default function FormularioCierre({ orden, atenciones }) {
             ¿Cerrar la orden <strong>{orden.codigo}</strong> con {fotos.length}{" "}
             {fotos.length === 1 ? "fotografía" : "fotografías"}? Pasará a «Cerrada» y no podrás modificarla.
           </p>
+          {fueraGarantia && (
+            <p className="mt-2 text-sm text-marca-900">Se programará un cargo de <strong>{mostrarImporte(tarifa)}</strong> para el próximo periodo de facturación.</p>
+          )}
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={cerrar} disabled={ocupado} className={btn.primario}>
               <Icono nombre="check" className="h-4 w-4" />

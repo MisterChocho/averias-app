@@ -8,6 +8,7 @@ import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioActual } from "@/lib/auth";
+import { escaparCSV } from "@/lib/csv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,26 +65,6 @@ function fechaValida(fecha) {
     !Number.isNaN(valor.getTime()) &&
     valor.toISOString().slice(0, 10) === fecha
   );
-}
-
-// Preparar una celda para CSV.
-function escaparCSV(valor) {
-  if (valor === null || valor === undefined) {
-    return "";
-  }
-
-  if (typeof valor === "number") {
-    return String(valor);
-  }
-
-  let texto = String(valor);
-
-  // Evitar que Excel interprete textos como fórmulas.
-  if (/^[\s]*[=+\-@]/.test(texto)) {
-    texto = "'" + texto;
-  }
-
-  return `"${texto.replace(/"/g, '""')}"`;
 }
 
 // Generar archivo CSV.

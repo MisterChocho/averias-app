@@ -177,18 +177,25 @@ describe("Cierre con rutas ya subidas (módulo cerrar/actions)", () => {
     expect((await cierre.cerrarOrden({ ordenId: ID, rutas: [`${ID}/../x.jpg`] })).error).toBe("Las fotografías no corresponden a esta orden.");
   });
   it("técnico inactivo", async () => {
-    falso.tabla("tecnicos", { data: { id: "t1", estado: "Inactivo" }, error: null });
+    falso.rpc("cerrar_orden_con_cobertura", { data: null, error: { code: "P0001", message: "Tu cuenta de técnico no está activa." } });
     expect((await cierre.cerrarOrden({ ordenId: ID, rutas: [`${ID}/a.jpg`] })).error).toBe("Tu cuenta de técnico no está activa.");
   });
   it("cierra la orden", async () => {
-    falso.tabla("tecnicos", { data: { id: "t1", estado: "Activo" }, error: null });
-    falso.tabla("ordenes", [ordenCierre(), { data: [{ id: ID }], error: null }]);
-    falso.tabla("evidencias", { data: null, error: null });
+    falso.rpc("cerrar_orden_con_cobertura", { data: { codigo: "OR-1" }, error: null });
     expect(await cierre.cerrarOrden({ ordenId: ID, rutas: [`${ID}/a.jpg`] })).toEqual({ ok: true, codigo: "OR-1" });
+    expect(falso.llamadasA("cerrar_orden_con_cobertura")[0].args).toMatchObject({ p_motivo: null, p_importe_esperado: null });
+  });
+
+  it("envía el motivo y la tarifa esperada sin aceptar un documento del navegador", async () => {
+    falso.rpc("cerrar_orden_con_cobertura", { data: { codigo: "OR-1" }, error: null });
+    const cargo = { motivo: "Cable cortado por el cliente", importeEsperado: "45,50", documento: "98765432" };
+    expect((await cierre.cerrarOrden({ ordenId: ID, rutas: [`${ID}/a.jpg`], cargo })).ok).toBe(true);
+    expect(falso.llamadasA("cerrar_orden_con_cobertura")[0].args).toEqual({
+      p_orden_id: ID, p_rutas: [`${ID}/a.jpg`], p_motivo: cargo.motivo, p_importe_esperado: "45.50",
+    });
   });
   it("si no se pudo actualizar la orden, avisa", async () => {
-    falso.tabla("tecnicos", { data: { id: "t1", estado: "Activo" }, error: null });
-    falso.tabla("ordenes", [ordenCierre(), { data: [], error: null }]);
+    falso.rpc("cerrar_orden_con_cobertura", { data: null, error: null });
     expect((await cierre.cerrarOrden({ ordenId: ID, rutas: [`${ID}/a.jpg`] })).error).toBe("No se pudo cerrar la orden. Intenta nuevamente.");
   });
   it("no deja cerrar una orden que ya está cerrada", async () => {

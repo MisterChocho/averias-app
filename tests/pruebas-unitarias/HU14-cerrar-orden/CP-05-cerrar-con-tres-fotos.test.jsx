@@ -79,17 +79,12 @@ describe("HU14 Cerrar orden", () => {
 
     await waitFor(() => {
       expect(browser.upload).toHaveBeenCalledTimes(3);
-      expect(server.consultas.insercionesEvidencia[0]).toHaveLength(3);
+      expect(server.supabase.rpc).toHaveBeenCalledTimes(1);
     });
     const rutasSubidas = browser.upload.mock.calls.map(([ruta]) => ruta);
-    expect(
-      server.consultas.insercionesEvidencia[0].map((evidencia) => evidencia.ruta)
-    ).toEqual(rutasSubidas);
-    expect(
-      server.consultas.insercionesEvidencia[0].every(
-        (evidencia) => evidencia.orden_id === orden.id
-      )
-    ).toBe(true);
+    expect(server.supabase.rpc).toHaveBeenCalledWith("cerrar_orden_con_cobertura", {
+      p_orden_id: orden.id, p_rutas: rutasSubidas, p_motivo: null, p_importe_esperado: null,
+    });
   });
 
   it("CP-05: deshabilita la selección al alcanzar el máximo de cinco fotos", async () => {
@@ -109,5 +104,32 @@ describe("HU14 Cerrar orden", () => {
 
     expect(screen.getByText("5 de 5")).toBeVisible();
     expect(selector).toBeDisabled();
+  });
+
+  it("programa un cargo solo cuando se confirma el daño y se adjunta evidencia", async () => {
+    const user = userEvent.setup();
+    const orden = crearOrdenCierre();
+    const server = prepararSupabaseCierre({ tecnico: tecnicoActivo, orden });
+    const browser = prepararStorageCierre();
+    dependencias.createServerClient.mockResolvedValue(server.supabase);
+    dependencias.createBrowserClient.mockReturnValue(browser.supabase);
+    render(<FormularioCierre orden={orden} atenciones={orden.atenciones} tarifa="45.50" />);
+
+    await user.upload(screen.getByLabelText(/Fotografías/), new File(["foto"], "cable.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("checkbox", { name: /daño atribuible al cliente/i }));
+    await user.click(screen.getByRole("button", { name: "Cerrar orden" }));
+    expect(screen.getByText(/describe el daño atribuible al cliente con al menos/i)).toBeVisible();
+    expect(browser.upload).not.toHaveBeenCalled();
+
+    const motivo = "Cable cortado por el cliente";
+    await user.type(screen.getByLabelText(/motivo del cargo/i), motivo);
+    await user.click(screen.getByRole("button", { name: "Cerrar orden" }));
+    await user.click(screen.getByRole("button", { name: "Sí, cerrar orden" }));
+    await waitFor(() => {
+      expect(server.supabase.rpc).toHaveBeenCalledWith("cerrar_orden_con_cobertura", {
+        p_orden_id: orden.id, p_rutas: [browser.upload.mock.calls[0][0]],
+        p_motivo: motivo, p_importe_esperado: "45.50",
+      });
+    });
   });
 });

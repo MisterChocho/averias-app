@@ -32,39 +32,23 @@ describe("HU14 Cerrar orden", () => {
     dependencias.requireRol.mockResolvedValue({ user: perfilTecnico });
   });
 
-  it("CP-08: envía fecha_cierre y el cambio En atención → Cerrada", async () => {
+  it("CP-08: delega el estado y la fecha de cierre a la transacción de la base", async () => {
     const orden = crearOrdenCierre();
     const server = prepararSupabaseCierre({
       tecnico: tecnicoActivo,
       orden,
     });
     dependencias.createServerClient.mockResolvedValue(server.supabase);
-    const inicio = Date.now();
 
     const resultado = await cerrarOrden({
       ordenId: orden.id,
       rutas: [`${orden.id}/evidencia.jpg`],
     });
 
-    const fin = Date.now();
-    const { valores, actualizacion } =
-      server.consultas.actualizacionesOrden[0];
-    const fechaCierre = Date.parse(valores.fecha_cierre);
     expect(resultado).toMatchObject({ ok: true, codigo: orden.codigo });
-    expect(valores.estado).toBe("Cerrada");
-    expect(Number.isNaN(fechaCierre)).toBe(false);
-    expect(fechaCierre).toBeGreaterThanOrEqual(inicio);
-    expect(fechaCierre).toBeLessThanOrEqual(fin);
-    expect(actualizacion.eq).toHaveBeenNthCalledWith(1, "id", orden.id);
-    expect(actualizacion.eq).toHaveBeenNthCalledWith(
-      2,
-      "tecnico_id",
-      tecnicoActivo.id
-    );
-    expect(actualizacion.eq).toHaveBeenNthCalledWith(
-      3,
-      "estado",
-      "En atención"
-    );
+    expect(server.supabase.rpc).toHaveBeenCalledWith("cerrar_orden_con_cobertura", {
+      p_orden_id: orden.id, p_rutas: [`${orden.id}/evidencia.jpg`], p_motivo: null, p_importe_esperado: null,
+    });
+    expect(server.supabase.from).not.toHaveBeenCalled();
   });
 });

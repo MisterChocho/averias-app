@@ -61,7 +61,7 @@ describe("HU14 Cerrar orden", () => {
 
   it("CP-07: una orden cerrada se bloquea y se excluye de Mis órdenes activas", async () => {
     const orden = crearOrdenCierre({ estado: "Cerrada" });
-    const { supabase, consultas } = prepararSupabaseCierre({
+    const { supabase } = prepararSupabaseCierre({
       tecnico: tecnicoActivo,
       orden,
     });
@@ -83,8 +83,8 @@ describe("HU14 Cerrar orden", () => {
       ok: false,
       error: "Esta orden ya está cerrada.",
     });
-    expect(consultas.insercionesEvidencia).toHaveLength(0);
-    expect(consultas.actualizacionesOrden).toHaveLength(0);
+    expect(supabase.from).toHaveBeenCalledTimes(2);
+    expect(dependencias.revalidatePath).not.toHaveBeenCalled();
 
     const tecnicoQuery = consultaLista({
       respuesta: { data: tecnicoActivo, error: null },

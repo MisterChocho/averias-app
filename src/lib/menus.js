@@ -26,6 +26,8 @@ export const MENUS = {
       descripcion: "Exportar el reporte de averías a Excel o CSV." },
     { href: "/gerente/historial", icono: "libro", label: "Historial", hu: ["HU29"], sprint: 3,
       descripcion: "Ver quién cambió qué y cuándo en una orden." },
+    { href: "/gerente/cargos", icono: "documento", label: "Cargos", hu: ["Cargo fuera de garantía"],
+      descripcion: "Consultar y exportar los cargos fuera de garantía." },
   ],
   tecnico: [
     { href: "/tecnico/disponibles", icono: "ordenes", label: "Órdenes disponibles", hu: ["HU24"], sprint: 2,

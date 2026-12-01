@@ -22,7 +22,7 @@ export default async function CerrarOrdenPage({ searchParams }) {
       {!datos.ok ? (
         <Aviso tipo="error">{datos.error}</Aviso>
       ) : (
-        <FormularioCierre orden={datos.orden} atenciones={datos.atenciones} />
+        <FormularioCierre orden={datos.orden} atenciones={datos.atenciones} tarifa={datos.tarifa} errorTarifa={datos.errorTarifa} />
       )}
     </div>
   );

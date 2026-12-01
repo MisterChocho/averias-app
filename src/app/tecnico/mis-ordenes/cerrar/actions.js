@@ -11,6 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { requireRol } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { importeValido } from "@/lib/cargos-garantia";
 
 async function tecnicoActual(supabase, userId) {
   const { data } = await supabase
@@ -63,6 +64,8 @@ export async function cargarOrdenParaCierre(ordenId) {
 
   const r = await validarOrden(supabase, tecnico, ordenId);
   if (!r.ok) return r;
+  const { data: tarifa, error: errorTarifa } = await supabase
+    .from("tarifa_fuera_garantia").select("importe").eq("id", true).maybeSingle();
   const o = r.orden;
   return {
     ok: true,
@@ -77,56 +80,51 @@ export async function cargarOrdenParaCierre(ordenId) {
       cliente: o.averia?.cliente?.nombre_completo,
     },
     atenciones: o.atenciones.slice().sort((a, b) => new Date(b.fecha) - new Date(a.fecha)),
+    tarifa: tarifa?.importe ?? null,
+    errorTarifa: Boolean(errorTarifa),
   };
 }
 
 // ---------------------------------------------------------------------
 // Cerrar la orden: registra las evidencias y pasa la orden a «Cerrada»
 // ---------------------------------------------------------------------
-export async function cerrarOrden({ ordenId, rutas } = {}) {
-  const { user } = await requireRol("tecnico");
+export async function cerrarOrden({ ordenId, rutas, cargo } = {}) {
+  await requireRol("tecnico");
   if (!ordenId) return { ok: false, error: "No se indicó la orden." };
 
   const lista = Array.isArray(rutas) ? rutas.filter((r) => typeof r === "string" && r.trim()) : [];
   if (lista.length === 0) return { ok: false, error: "Adjunta al menos una fotografía como evidencia." };
   // Las fotos deben estar en la carpeta de esta orden dentro del bucket
-  if (lista.some((r) => !r.startsWith(`${ordenId}/`) || r.includes(".."))) {
+  if (lista.length > 5 || lista.length !== rutas.length || new Set(lista).size !== lista.length
+    || lista.some((r) => !r.startsWith(`${ordenId}/`) || r.includes(".."))) {
     return { ok: false, error: "Las fotografías no corresponden a esta orden." };
   }
 
+  const motivo = typeof cargo?.motivo === "string" ? cargo.motivo.trim() : "";
+  const importe = importeValido(cargo?.importeEsperado);
+  if (cargo != null && (motivo.length < 10 || motivo.length > 500 || !importe)) {
+    return { ok: false, error: "Indica el motivo del cargo (de 10 a 500 caracteres) y verifica la tarifa." };
+  }
+
   const supabase = await createClient();
-  const tecnico = await tecnicoActual(supabase, user.id);
-  if (!tecnico || tecnico.estado !== "Activo") {
-    return { ok: false, error: "Tu cuenta de técnico no está activa." };
-  }
-
-  const r = await validarOrden(supabase, tecnico, ordenId);
-  if (!r.ok) return r;
-  const orden = r.orden;
-
-  // 1) Registro de las evidencias
-  const { error: errEv } = await supabase
-    .from("evidencias")
-    .insert(lista.map((ruta) => ({ orden_id: orden.id, ruta, subido_por: user.id })));
-  if (errEv) {
-    console.error("[cerrar] evidencias", errEv.code, errEv.message);
-    return { ok: false, error: "No se pudieron registrar las fotografías. La orden sigue abierta." };
-  }
-
-  // 2) Cierre con fecha y hora (solo si sigue «En atención»)
-  const { data: filas, error: errCierre } = await supabase
-    .from("ordenes")
-    .update({ estado: "Cerrada", fecha_cierre: new Date().toISOString() })
-    .eq("id", orden.id)
-    .eq("tecnico_id", tecnico.id)
-    .eq("estado", "En atención")
-    .select("id");
-  if (errCierre || !filas || filas.length === 0) {
-    if (errCierre) console.error("[cerrar] cierre", errCierre.code, errCierre.message);
+  const { data, error } = await supabase.rpc("cerrar_orden_con_cobertura", {
+    p_orden_id: ordenId,
+    p_rutas: lista,
+    p_motivo: cargo == null ? null : motivo,
+    p_importe_esperado: importe,
+  });
+  if (error?.code === "P0001") return { ok: false, error: error.message };
+  if (error || !data?.codigo) {
+    if (error) console.error("[cerrar] cierre", error.code);
     return { ok: false, error: "No se pudo cerrar la orden. Intenta nuevamente." };
   }
 
   revalidatePath("/tecnico/mis-ordenes");
   revalidatePath("/tecnico/disponibles");
-  return { ok: true, codigo: orden.codigo };
+  revalidatePath("/cliente/avisos");
+  if (cargo != null) {
+    revalidatePath("/gerente/cargos");
+    revalidatePath("/gerente");
+  }
+  return { ok: true, codigo: data.codigo };
 }

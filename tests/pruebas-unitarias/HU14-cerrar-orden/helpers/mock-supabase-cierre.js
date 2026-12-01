@@ -3,72 +3,24 @@ import { vi } from "vitest";
 export function prepararSupabaseCierre({
   tecnico,
   orden,
-  filasCierre = [{ id: orden.id }],
-  errorInsercion = null,
-  errorCierre = null,
 } = {}) {
-  const consultas = {
-    tecnicos: [],
-    ordenes: [],
-    insercionesEvidencia: [],
-    actualizacionesOrden: [],
-  };
-
-  const crearConsultaOrden = () => {
-    const consulta = {};
-    consulta.select = vi.fn().mockReturnValue(consulta);
-    consulta.eq = vi.fn().mockReturnValue(consulta);
-    consulta.maybeSingle = vi.fn().mockResolvedValue({
-      data: orden,
-      error: null,
-    });
-    consulta.update = vi.fn((valores) => {
-      const actualizacion = {};
-      actualizacion.eq = vi.fn().mockReturnValue(actualizacion);
-      actualizacion.select = vi.fn().mockReturnValue(actualizacion);
-      actualizacion.then = (resolve, reject) =>
-        Promise.resolve({ data: filasCierre, error: errorCierre }).then(
-          resolve,
-          reject
-        );
-      consultas.actualizacionesOrden.push({ valores, actualizacion });
-      return actualizacion;
-    });
-    consultas.ordenes.push(consulta);
-    return consulta;
-  };
-
+  const tablas = { tecnicos: tecnico, ordenes: orden, tarifa_fuera_garantia: { importe: null } };
+  const respuesta = orden?.estado === "Cerrada"
+    ? { error: { code: "P0001", message: "Esta orden ya está cerrada." } }
+    : { data: { codigo: orden?.codigo }, error: null };
   const supabase = {
+    rpc: vi.fn().mockResolvedValue(respuesta),
     from: vi.fn((tabla) => {
-      if (tabla === "tecnicos") {
-        const consulta = {};
-        consulta.select = vi.fn().mockReturnValue(consulta);
-        consulta.eq = vi.fn().mockReturnValue(consulta);
-        consulta.maybeSingle = vi.fn().mockResolvedValue({
-          data: tecnico,
-          error: null,
-        });
-        consultas.tecnicos.push(consulta);
-        return consulta;
-      }
-
-      if (tabla === "ordenes") return crearConsultaOrden();
-
-      if (tabla === "evidencias") {
-        const consulta = {
-          insert: vi.fn().mockImplementation(async (filas) => {
-            consultas.insercionesEvidencia.push(filas);
-            return { error: errorInsercion };
-          }),
-        };
-        return consulta;
-      }
-
-      throw new Error(`Tabla inesperada en el mock de HU14: ${tabla}`);
+      if (!Object.hasOwn(tablas, tabla)) throw new Error(`Tabla inesperada en el mock de HU14: ${tabla}`);
+      const consulta = {};
+      consulta.select = vi.fn().mockReturnValue(consulta);
+      consulta.eq = vi.fn().mockReturnValue(consulta);
+      consulta.maybeSingle = vi.fn().mockResolvedValue({ data: tablas[tabla], error: null });
+      return consulta;
     }),
   };
 
-  return { supabase, consultas };
+  return { supabase };
 }
 
 export function prepararStorageCierre({ errorCarga = null } = {}) {

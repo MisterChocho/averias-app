@@ -102,9 +102,9 @@ describe("HU14 Cerrar orden", () => {
         expect.objectContaining({ name: "evidencia.jpg" }),
         { contentType: "image/jpeg", upsert: false }
       );
-      expect(server.consultas.insercionesEvidencia[0]).toEqual([
-        { orden_id: orden.id, ruta, subido_por: perfilTecnico.id },
-      ]);
+      expect(server.supabase.rpc).toHaveBeenCalledWith("cerrar_orden_con_cobertura", {
+        p_orden_id: orden.id, p_rutas: [ruta], p_motivo: null, p_importe_esperado: null,
+      });
       expect(dependencias.push).toHaveBeenCalledWith(
         `/tecnico/mis-ordenes?cerrada=${encodeURIComponent(orden.codigo)}`
       );
