@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { falso } from "../servidor/_ayudas/supabaseFalso.js";
 import {
   averiaIdOrden,
 } from "./fixtures/orden";
@@ -20,28 +21,48 @@ vi.mock("@/app/agente/ordenes/datos", () => ({
   listarAveriasSinOrden: consultasMock.listarAveriasSinOrden,
 }));
 
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ requireRol: vi.fn() }));
+vi.mock("@/lib/supabase/server", async () => {
+  const { clienteFalso } = await import("../servidor/_ayudas/supabaseFalso.js");
+  return { createClient: async () => clienteFalso };
+});
+
 import AgenteOrdenes from "@/app/agente/ordenes/page";
 
+afterEach(() => {
+  falso.reset();
+  vi.useRealTimers();
+});
+
 describe("HU06 Registrar orden de avería", () => {
-  it("CP-11", async () => {
+  it.each([
+    ["sin visita programada", "", ""],
+    ["con visita programada en la mañana", "2026-12-02", "Mañana"],
+  ])("CP-11 · guarda y muestra el código %s", async (_caso, fechaVisita, franja) => {
+    vi.setSystemTime(new Date("2026-12-01T15:00:00Z"));
     const user = userEvent.setup();
     const formulario = renderFormularioOrden();
-    registrarOrdenMock.mockResolvedValue({
-      ok: true,
-      codigo: "OR-000611",
-      mensaje: "Orden OR-000611 registrada correctamente.",
-    });
+    const acciones = await vi.importActual("@/app/agente/ordenes/actions");
+    registrarOrdenMock.mockImplementation(acciones.registrarOrden);
+    falso.rpc("registrar_orden", { data: "OR-000611", error: null });
+
+    if (fechaVisita) {
+      fireEvent.change(screen.getByLabelText(/Fecha de visita/), { target: { value: fechaVisita } });
+      await user.selectOptions(screen.getByLabelText(/Franja horaria/), franja);
+    }
 
     await user.click(screen.getByRole("button", { name: "Registrar orden" }));
     await user.click(await screen.findByRole("button", { name: "Sí, registrar" }));
 
-    expect(registrarOrdenMock).toHaveBeenCalledWith({
-      averiaId: averiaIdOrden,
-      direccion: "Av. Los Olivos 123",
-      telefono: "912345678",
-      horario: "",
-      fecha: "",
-      franja: "",
+    expect(falso.llamadasA("registrar_orden")).toHaveLength(1);
+    expect(falso.llamadasA("registrar_orden")[0].args).toEqual({
+      p_averia_id: averiaIdOrden,
+      p_direccion: "Av. Los Olivos 123",
+      p_telefono: "912345678",
+      p_horario: null,
+      p_fecha_visita: fechaVisita || null,
+      p_franja: franja || null,
     });
     expect(routerPushMock).toHaveBeenCalledWith(
       "/agente/ordenes?registrada=OR-000611"

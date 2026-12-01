@@ -44,7 +44,14 @@ export default function FormularioOrden({ datos }) {
 
   function guardar() {
     startTransition(async () => {
-      const r = await registrarOrden({ averiaId: averia.id, direccion, telefono, horario, fecha, franja });
+      const r = await registrarOrden({
+        averiaId: averia.id,
+        direccion,
+        telefono,
+        horario,
+        fechaVisita: fecha,
+        franja,
+      });
       if (!r.ok) {
         setConfirmando(false);
         setError(r.error);
