@@ -38,9 +38,9 @@ export default async function GerenteReportes({ searchParams }) {
         />
         {res.ok && res.filas.length > 0 && (
           <div className="ed-descarga-botones">
-            <a href={`/gerente/reportes/descargar?${consulta}&formato=excel`} className={btn.chico}>
+            <a href={`/gerente/reportes/descargar?${consulta}&formato=xlsx`} className={btn.chico}>
               <Icono nombre="reporte" className="h-4 w-4" />
-              Descargar para Excel
+              Descargar Excel
             </a>
             <a href={`/gerente/reportes/descargar?${consulta}&formato=csv`} className={btn.chicoSecundario}>
               Descargar CSV

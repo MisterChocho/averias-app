@@ -142,7 +142,7 @@ src/
 2. En **Gerente → Cargos**, configura la tarifa de reparación en soles. Queda desactivada hasta que gerencia guarde el importe. Cambiarla afecta los cierres futuros.
 3. Al cerrar una orden, el técnico puede indicar si hubo daño atribuible al cliente y escribir el motivo junto con la evidencia. La base toma el DNI o RUC de la ficha asociada a la orden y registra el cargo en la misma transacción que el cierre. La nota imprimible aparece en **Cliente → Mis avisos** con los datos del titular y del cargo.
 4. En **Gerente → Cargos**, pulsa **Aprobar cargo**. La aprobación conserva los datos registrados al cerrar la orden, guarda quién aprobó y actualiza el estado de la nota del cliente.
-5. **Descargar aprobados (CSV)** prepara el lote para Facturación. Conserva `cargo_id` como referencia única, `documento` como texto y `periodo_previsto` como periodo sugerido. El periodo inicial es el mes siguiente en Lima.
+5. **Descargar Excel** presenta los cargos aprobados con el formato de Orsted. **CSV para Facturación** prepara el lote para importar. Conserva `cargo_id` como referencia única, `documento` como texto y `periodo_previsto` como periodo sugerido. El periodo inicial es el mes siguiente en Lima.
 6. Cuando Facturación emita los recibos, importa su archivo de confirmación en **Conciliación de Facturación**. El CSV debe incluir `cargo_id` u `orden`, además de `numero_recibo` y `periodo_recibo` en formato `AAAA-MM`.
 
 Para actualizar un entorno existente, primero aplica `supabase/31_notas_cargo_cliente.sql`, luego publica la app y finalmente aplica `supabase/32_cargos_lectura_gerencia.sql`. Así los clientes pasan a consultar las notas mediante su función de lectura antes de restringir el acceso a la tabla de facturación.

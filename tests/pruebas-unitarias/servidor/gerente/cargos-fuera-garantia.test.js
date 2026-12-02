@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import ExcelJS from "exceljs";
 import { falso } from "../_ayudas/supabaseFalso.js";
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
@@ -147,5 +148,27 @@ describe("Cargos fuera de garantía", () => {
     expect(falso.llamadasA("confirmar_cargos_facturados")[0].args.p_confirmaciones).toEqual([
       { cargo_id: ID, numero_recibo: "F001-39", periodo_recibo: "2027-02" },
     ]);
+  });
+
+  it("descarga el Excel de cargos con importes editables y documentos como texto", async () => {
+    getUsuarioActual.mockResolvedValue({ perfil: { rol: "gerente" } });
+    falso.tabla("cargos_fuera_garantia", { data: [
+      { id: ID, documento: "00201234567", codigo_orden: "OR-000020", importe: "45.50", periodo_previsto: "2027-01-01" },
+    ], error: null });
+    const respuesta = await exportarCargos(new Request("https://orsted.test/gerente/cargos/exportar?formato=xlsx"));
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers.get("Content-Disposition")).toContain("cargos-aprobados.xlsx");
+    expect(respuesta.headers.get("Cache-Control")).toBe("private, no-store");
+
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(await respuesta.arrayBuffer());
+    const hoja = libro.getWorksheet("Cargos aprobados");
+    expect(hoja.getCell("B2").value).toBe("Cargos aprobados");
+    expect(hoja.getImages()).toHaveLength(1);
+    expect(hoja.getCell("D7").value).toBe("00201234567");
+    expect(hoja.getCell("F7").value).toBe(45.5);
+    expect(hoja.getCell("F7").numFmt).toContain("S/");
+    expect(hoja.getCell("G7").value.toISOString()).toBe("2027-01-01T00:00:00.000Z");
+    expect(hoja.getCell("I7").value).toBe(ID);
   });
 });

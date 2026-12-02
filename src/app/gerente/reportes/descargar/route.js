@@ -4,29 +4,37 @@
  * Exportar datos del embudo en Excel y CSV.
  */
 
-import ExcelJS from "exceljs";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioActual } from "@/lib/auth";
 import { escaparCSV } from "@/lib/csv";
+import { generarExcelOrsted, TIPO_EXCEL } from "@/lib/excel-orsted";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Columnas del reporte.
+const ESTADOS = {
+  Pendiente: { fondo: "FFFFF0D4", tinta: "FF804608" },
+  Asignada: { fondo: "FFEAF7F9", tinta: "FF07596B" },
+  "En atención": { fondo: "FFEEEAFE", tinta: "FF512899" },
+  Cerrada: { fondo: "FFE4F5EB", tinta: "FF126441" },
+  Cancelada: { fondo: "FFF0F2F5", tinta: "FF3D4D5B" },
+};
+const FORMATO_HORAS = { formato: "#,##0.0", alinear: "right" };
+
 const COLUMNAS = [
-  { header: "Código de orden", key: "orden_codigo", width: 20 },
-  { header: "Cliente", key: "cliente", width: 35 },
-  { header: "Tipo de avería", key: "tipo", width: 30 },
-  { header: "Zona", key: "zona", width: 25 },
-  { header: "Técnico", key: "tecnico", width: 35 },
-  { header: "Horas hasta la orden", key: "horas_antes_orden", width: 24 },
-  { header: "Horas en Pendiente", key: "horas_pendiente", width: 24 },
-  { header: "Horas en Asignada", key: "horas_asignada", width: 24 },
-  { header: "Horas en Atención", key: "horas_atencion", width: 24 },
-  { header: "Horas totales", key: "horas_total", width: 20 },
-  { header: "Estado", key: "estado", width: 22 },
-  { header: "Calificación", key: "calificacion", width: 18 },
+  { header: "Código de orden", key: "orden_codigo", width: 26, formato: "@", destacar: true },
+  { header: "Cliente", key: "cliente", width: 32, ajustar: true },
+  { header: "Tipo de avería", key: "tipo", width: 27, ajustar: true },
+  { header: "Zona", key: "zona", width: 23, ajustar: true },
+  { header: "Técnico", key: "tecnico", width: 31, ajustar: true },
+  { header: "Horas hasta la orden", key: "horas_antes_orden", width: 24, ...FORMATO_HORAS },
+  { header: "Horas en Pendiente", key: "horas_pendiente", width: 24, ...FORMATO_HORAS },
+  { header: "Horas en Asignada", key: "horas_asignada", width: 24, ...FORMATO_HORAS },
+  { header: "Horas en Atención", key: "horas_atencion", width: 24, ...FORMATO_HORAS },
+  { header: "Horas totales", key: "horas_total", width: 19, ...FORMATO_HORAS, destacar: true },
+  { header: "Estado", key: "estado", width: 20, alinear: "center", estados: ESTADOS },
+  { header: "Calificación", key: "calificacion", width: 17, formato: "0", alinear: "right" },
 ];
 
 const ERROR_GENERACION =
@@ -83,63 +91,15 @@ function generarCSV(datos) {
   return "\uFEFF" + [encabezado, ...filas].join("\r\n");
 }
 
-// Generar archivo Excel.
-async function generarExcel(datos) {
-  const libro = new ExcelJS.Workbook();
-
-  libro.creator = "Sistema de Averías";
-  libro.created = new Date();
-
-  const hoja = libro.addWorksheet("Averías");
-
-  hoja.columns = COLUMNAS;
-
-  // Agregar registros.
-  hoja.addRows(datos);
-
-  // Diseñar encabezado.
-  const encabezado = hoja.getRow(1);
-
-  encabezado.font = {
-    bold: true,
-    color: { argb: "FFFFFFFF" },
-  };
-
-  encabezado.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FF1E3A5F" },
-  };
-
-  encabezado.alignment = {
-    vertical: "middle",
-    horizontal: "center",
-  };
-
-  encabezado.height = 28;
-
-  // Mantener visible el encabezado.
-  hoja.views = [
-    {
-      state: "frozen",
-      ySplit: 1,
-    },
-  ];
-
-  // Agregar filtros.
-  hoja.autoFilter = {
-    from: "A1",
-    to: "L1",
-  };
-
-  // Formato numérico para los tiempos.
-  for (const columna of ["F", "G", "H", "I", "J"]) {
-    hoja.getColumn(columna).numFmt = "0.0";
-  }
-
-  hoja.getColumn("L").numFmt = "0";
-
-  return libro.xlsx.writeBuffer();
+function generarExcel(datos, desde, hasta) {
+  const fecha = (valor) => valor.split("-").reverse().join("/");
+  return generarExcelOrsted({
+    nombreHoja: "Averías",
+    titulo: "Reporte de averías",
+    descripcion: `Del ${fecha(desde)} al ${fecha(hasta)}`,
+    columnas: COLUMNAS,
+    filas: datos.map((fila) => COLUMNAS.map(({ key }) => fila[key])),
+  });
 }
 
 // Consultar todos los registros por bloques.
@@ -206,9 +166,8 @@ export async function GET(request) {
 
     const desde = searchParams.get("desde");
     const hasta = searchParams.get("hasta");
-    const formato = searchParams
-      .get("formato")
-      ?.toLowerCase();
+    const formatoSolicitado = searchParams.get("formato")?.toLowerCase();
+    const formato = formatoSolicitado === "excel" ? "xlsx" : formatoSolicitado;
 
     // Validar fechas obligatorias.
     if (!desde || !hasta) {
@@ -274,15 +233,14 @@ export async function GET(request) {
     }
 
     // Descargar Excel.
-    const archivo = await generarExcel(datos);
+    const archivo = await generarExcel(datos, desde, hasta);
 
     return new NextResponse(
-      new Uint8Array(archivo),
+      archivo,
       {
         status: 200,
         headers: {
-          "Content-Type":
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Type": TIPO_EXCEL,
           "Content-Disposition":
             `attachment; filename="${nombre}"`,
           "Cache-Control": "private, no-store",

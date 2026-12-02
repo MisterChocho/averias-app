@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icono from "@/components/Icono";
 import { requireRol } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Aviso, Encabezado, Tarjeta, Vacio, btn } from "@/components/ui";
@@ -33,7 +34,14 @@ export default async function GerenteCargos({ searchParams } = {}) {
   return (
     <div className="space-y-6">
       <Encabezado titulo="Cargos por atención" descripcion="Aprueba los cargos desde su orden para incluirlos en el lote de Facturación."
-        acciones={cantidadLista > 0 && <a href="/gerente/cargos/exportar" className={btn.secundario}>Descargar aprobados (CSV)</a>} />
+        acciones={cantidadLista > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <a href="/gerente/cargos/exportar?formato=xlsx" className={btn.primario}>
+              <Icono nombre="reporte" className="size-4" /> Descargar Excel
+            </a>
+            <a href="/gerente/cargos/exportar" className={btn.secundario}>CSV para Facturación</a>
+          </div>
+        )} />
 
       <Tarjeta titulo="Cargos registrados" icono="documento"
         descripcion={pendientes.error || listos.error ? undefined : `${cantidadPendiente} por aprobar · ${cantidadLista} para facturación`}>

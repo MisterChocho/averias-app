@@ -1,6 +1,7 @@
 // @vitest-environment node
 // HU23 · Descarga del reporte de averías en CSV o Excel (ruta /gerente/reportes/descargar).
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import ExcelJS from "exceljs";
 
 let usuario, paginas, errorRpc;
 vi.mock("@/lib/auth", () => ({ getUsuarioActual: vi.fn(async () => usuario) }));
@@ -90,12 +91,27 @@ describe("descarga", () => {
     expect(texto).toContain("OR-1");
     expect(texto).toContain("OR-2");
   });
-  it("Excel (.xlsx) válido", async () => {
-    const r = await pedir("desde=2026-11-01&hasta=2026-11-30&formato=XLSX");
+  it.each(["XLSX", "excel"])("exporta el reporte con la marca y los valores de origen (%s)", async (formato) => {
+    paginas = [[fila({ cliente: "=1+1", horas_pendiente: 0 }), fila({ orden_codigo: "OR-2", horas_total: null })], []];
+    const r = await pedir(`desde=2026-11-01&hasta=2026-11-30&formato=${formato}`);
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toContain("spreadsheetml");
-    const bytes = new Uint8Array(await r.arrayBuffer());
-    expect(String.fromCharCode(bytes[0], bytes[1])).toBe("PK"); // un .xlsx es un zip
+    expect(r.headers.get("content-disposition")).toContain(".xlsx");
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(await r.arrayBuffer());
+    const hoja = libro.getWorksheet("Averías");
+    expect(libro.creator).toBe("Orsted Comunicaciones");
+    expect(hoja.getCell("B2").value).toBe("Reporte de averías");
+    expect(hoja.getCell("B5").value).toBe("Del 01/11/2026 al 30/11/2026");
+    expect(hoja.getImages()).toHaveLength(1);
+    expect(hoja.views[0]).toMatchObject({ state: "frozen", xSplit: 2, ySplit: 6, showGridLines: false });
+    expect(hoja.autoFilter).toBe("B6:M8");
+    expect(hoja.getCell("B6").fill.fgColor.argb).toBe("FF091F35");
+    expect(hoja.getCell("C7").value).toBe("=1+1");
+    expect(hoja.getCell("H7").value).toBe(0);
+    expect(hoja.getCell("K7").value).toBe(24.5);
+    expect(hoja.getCell("K8").value).toBeNull();
+    expect(hoja.getCell("M7").value).toBe(5);
   });
   it("no se guarda en caché", async () => {
     expect((await pedir("desde=2026-11-01&hasta=2026-11-30&formato=csv")).headers.get("cache-control")).toContain("no-store");
