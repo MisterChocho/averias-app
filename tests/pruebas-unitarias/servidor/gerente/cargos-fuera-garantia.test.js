@@ -10,7 +10,7 @@ vi.mock("@/lib/supabase/server", async () => {
 
 import { getUsuarioActual, requireRol } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { aprobarCargo, confirmarRecibos, guardarTarifa, registrarRecibo } from "@/app/gerente/cargos/actions";
+import { aprobarCargo, confirmarRecibos, guardarTarifa } from "@/app/gerente/cargos/actions";
 import { GET as exportarCargos } from "@/app/gerente/cargos/exportar/route";
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -44,25 +44,9 @@ describe("Cargos fuera de garantía", () => {
     expect(falso.llamadas).toHaveLength(0);
   });
 
-  it("vincula el recibo de la orden seleccionada con el periodo indicado", async () => {
-    falso.rpc("confirmar_cargos_facturados", { data: 1, error: null });
-    const formulario = datos("numero_recibo", " F001-37 ");
-    formulario.set("periodo_recibo", "2027-02");
-    expect(await registrarRecibo(ID, formulario)).toEqual({ mensaje: "Recibo vinculado." });
-    expect(requireRol).toHaveBeenCalledWith("gerente");
-    expect(falso.llamadasA("confirmar_cargos_facturados")[0].args.p_confirmaciones).toEqual([
-      { cargo_id: ID, numero_recibo: "F001-37", periodo_recibo: "2027-02" },
-    ]);
-  });
-
-  it("exige el número de un recibo antes de confirmar", async () => {
-    expect((await registrarRecibo(ID, datos("periodo_recibo", "2027-01"))).error).toMatch(/número de recibo/);
-    expect(falso.llamadas).toHaveLength(0);
-  });
-
-  it("impide la confirmación directa si la sesión no corresponde a gerencia", async () => {
+  it("reserva la conciliación por archivo a gerencia", async () => {
     requireRol.mockRejectedValueOnce(new Error("Acceso restringido"));
-    await expect(registrarRecibo(ID, datos("numero_recibo", "F001-37"))).rejects.toThrow("Acceso restringido");
+    await expect(confirmarRecibos(null, datos("confirmaciones", `${ID},F001-37,2027-01`))).rejects.toThrow("Acceso restringido");
     expect(falso.llamadas).toHaveLength(0);
   });
 
@@ -140,7 +124,7 @@ describe("Cargos fuera de garantía", () => {
     expect(contenido).toContain('"RUC","00201234567","OR-02"');
     expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["is", ["aplicado_en", null]]);
     expect(falso.llamadasA("cargos_fuera_garantia")[0].pasos).toContainEqual(["not", ["aprobado_en", "is", null]]);
-    expect((await confirmarRecibos(null, datos("confirmaciones", contenido))).error).toMatch(/Registra el recibo desde la tabla/);
+    expect((await confirmarRecibos(null, datos("confirmaciones", contenido))).error).toMatch(/Carga el CSV de confirmación/);
     expect(falso.llamadasA("confirmar_cargos_facturados")).toHaveLength(0);
   });
 

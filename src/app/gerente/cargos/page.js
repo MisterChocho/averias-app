@@ -62,9 +62,9 @@ export default async function GerenteCargos({ searchParams } = {}) {
           {tarifa.error || !tarifa.data ? <Aviso tipo="error">No se pudo consultar la tarifa.</Aviso> :
             <FormularioTarifa importe={tarifa.data.importe} />}
         </Tarjeta>
-        <Tarjeta titulo="Importación masiva" descripcion="Para lotes que Facturación devuelve como archivo CSV.">
+        <Tarjeta titulo="Conciliación de Facturación" descripcion="Importa las confirmaciones cuando Facturación devuelva el archivo con los recibos.">
           <details className="space-y-4">
-            <summary className="cursor-pointer text-sm font-semibold text-marca-800">Mostrar opciones de CSV</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-marca-800">Cargar confirmaciones de Facturación</summary>
             <FormularioConfirmaciones hayPendientes={cantidadLista > 0} />
           </details>
         </Tarjeta>

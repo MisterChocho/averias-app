@@ -32,7 +32,7 @@ export function idCargoValido(valor) {
   return typeof valor === "string" && ID_CARGO.test(valor);
 }
 
-export function datosRecibo(numero, periodo) {
+function datosRecibo(numero, periodo) {
   const numero_recibo = typeof numero === "string" ? numero.trim() : "";
   const periodo_recibo = typeof periodo === "string" ? periodo.trim() : "";
   if (!NUMERO_RECIBO.test(numero_recibo) || !PERIODO_RECIBO.test(periodo_recibo)) return null;
@@ -54,7 +54,7 @@ export function leerConfirmaciones(texto) {
   const recibo = cabecera.indexOf("numero_recibo");
   const periodo = cabecera.indexOf("periodo_recibo");
   if (recibo < 0 && periodo < 0 && id >= 0 && cabecera.includes("periodo_previsto")) {
-    return { error: "Este archivo contiene cargos pendientes. Registra el recibo desde la tabla o usa la plantilla para confirmar un lote." };
+    return { error: "Este archivo es el listado de cargos para Facturación. Carga el CSV de confirmación que devuelve esa área." };
   }
   if ((id < 0 && orden < 0) || recibo < 0 || periodo < 0) {
     return { error: "Revisa el formato del lote. El CSV debe incluir cargo_id u orden, numero_recibo y periodo_recibo." };
