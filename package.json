@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:hu13": "vitest run tests/pruebas-unitarias/HU13-registrar-atencion tests/pruebas-unitarias/servidor/tecnico/HU13-regresion-atencion.test.js --reporter=verbose",
+    "test:servidor": "vitest run tests/pruebas-unitarias/servidor",
+    "test:resumen": "vitest run --reporter=dot"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

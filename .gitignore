@@ -45,3 +45,7 @@ next-env.d.ts
 /Claude outputs/
 
 Claude outputs/
+
+# resultados de pruebas generados
+/output/
+/test-results/
