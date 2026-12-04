@@ -16,25 +16,11 @@ export default function CancelarOrden({ orden }) {
   const ventana = useRef(null);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState(null);
-  const [aviso, setAviso] = useState(null);
   const [enviando, startTransition] = useTransition();
 
-  if (orden.estado === "Cancelada") {
-    return (
-      <p role="alert" className="animar-entrada ml-auto mt-2 flex max-w-[13rem] items-start gap-1 text-left text-xs text-red-600">
-        <Icono nombre="alerta" className="h-3.5 w-3.5 shrink-0" />
-        Esta orden no puede cancelarse en su estado actual.
-      </p>
-    );
-  }
+  if (!CANCELABLES.includes(orden.estado)) return null;
 
   function abrir() {
-    setAviso(null);
-    // Criterio HU08: si está En atención o Cerrada se impide y se muestra el mensaje
-    if (!CANCELABLES.includes(orden.estado)) {
-      setAviso("Esta orden no puede cancelarse en su estado actual.");
-      return;
-    }
     setMotivo("");
     setError(null);
     ventana.current.showModal();
@@ -60,16 +46,9 @@ export default function CancelarOrden({ orden }) {
 
   return (
     <div className="text-right">
-      <button type="button" onClick={abrir} className={btn.peligroSuave} aria-haspopup={CANCELABLES.includes(orden.estado) ? "dialog" : undefined}>
+      <button type="button" onClick={abrir} className={btn.peligroSuave} aria-haspopup="dialog">
         Cancelar
       </button>
-
-      {aviso && (
-        <p className="animar-entrada ml-auto mt-2 flex max-w-[13rem] items-start gap-1 text-left text-xs text-red-600">
-          <Icono nombre="alerta" className="h-3.5 w-3.5 shrink-0" />
-          {aviso}
-        </p>
-      )}
 
       <dialog
         ref={ventana}
