@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { iniciarSesion } from "./actions";
 import Icono from "@/components/Icono";
 import MarcaOrsted, { NOMBRE_MARCA } from "@/components/MarcaOrsted";
@@ -33,6 +33,13 @@ function centrarAccion({ currentTarget }) {
 export default function LoginPage() {
   const [estado, accion, cargando] = useActionState(iniciarSesion, { error: null });
   const [claveVisible, setClaveVisible] = useState(false);
+  const siguiente = useRef(null);
+
+  useEffect(() => {
+    if (siguiente.current) {
+      siguiente.current.value = new URLSearchParams(window.location.search).get("siguiente") || "";
+    }
+  }, []);
 
   return (
     <main className="acceso">
@@ -68,6 +75,7 @@ export default function LoginPage() {
 
           <div className="acceso-credenciales">
             <form action={accion} aria-busy={cargando} className="acceso-form">
+              <input ref={siguiente} type="hidden" name="siguiente" defaultValue="" />
               <div>
                 <label htmlFor="correo">Correo electrónico</label>
                 <div className="acceso-campo">

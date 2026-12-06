@@ -1,7 +1,8 @@
-import PanelRol from "@/components/PanelRol";
+import { redirect } from "next/navigation";
 import { requireRol } from "@/lib/auth";
 
+// El técnico trabaja sobre sus órdenes: entra directo a «Mis órdenes».
 export default async function TecnicoInicio() {
-  const { perfil } = await requireRol("tecnico");
-  return <PanelRol perfil={perfil} />;
+  await requireRol("tecnico");
+  redirect("/tecnico/mis-ordenes");
 }

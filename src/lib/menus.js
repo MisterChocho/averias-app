@@ -28,12 +28,16 @@ export const MENUS = {
       descripcion: "Ver quién cambió qué y cuándo en una orden." },
     { href: "/gerente/cargos", icono: "documento", label: "Cargos", hu: ["Cargo fuera de garantía"],
       descripcion: "Consultar y exportar los cargos fuera de garantía." },
+    { href: "/gerente/evidencias", icono: "ojo", label: "Evidencias", hu: ["Auditoría de evidencias"],
+      descripcion: "Revisar las fotos y lo que registró cada técnico al cerrar sus órdenes." },
   ],
   tecnico: [
     { href: "/tecnico/disponibles", icono: "ordenes", label: "Órdenes disponibles", hu: ["HU24"], sprint: 2,
       descripcion: "Autoasignarse órdenes pendientes de su zona." },
     { href: "/tecnico/mis-ordenes", icono: "herramienta", label: "Mis órdenes", hu: ["HU12", "HU13", "HU14"], sprint: 2,
       descripcion: "Consultar, atender y cerrar sus órdenes con evidencia." },
+    { href: "/tecnico/historial", icono: "libro", label: "Historial", hu: ["Historial del técnico"],
+      descripcion: "Órdenes que cerraste, sus cargos y la calificación del cliente." },
   ],
   cliente: [
     { href: "/cliente/autoatencion", icono: "ayuda", label: "Autoatención", hu: ["HU15"], sprint: 3,

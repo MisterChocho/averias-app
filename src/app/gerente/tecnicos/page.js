@@ -4,6 +4,7 @@
 import { listarTecnicos } from "./actions";
 import FormularioTecnico from "./FormularioTecnico";
 import BotonEstado from "./BotonEstado";
+import BotonLiberar from "./BotonLiberar";
 import { Encabezado, Tarjeta, Tabla, Insignia, Aviso, Vacio, Avatar } from "@/components/ui";
 
 export default async function GerenteTecnicos() {
@@ -56,7 +57,10 @@ export default async function GerenteTecnicos() {
                     </Insignia>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-start justify-end gap-2">
+                      {t.estado === "Inactivo" && t.ordenesActivas > 0 && (
+                        <BotonLiberar tecnicoId={t.id} nombre={t.nombre_completo} activas={t.ordenesActivas} />
+                      )}
                       <BotonEstado
                         tecnicoId={t.id}
                         nombre={t.nombre_completo}

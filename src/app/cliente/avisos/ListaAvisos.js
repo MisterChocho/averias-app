@@ -1,6 +1,7 @@
 "use client";
 
-import { Tarjeta, Insignia } from "@/components/ui";
+import Link from "next/link";
+import { Tarjeta, Insignia, btn } from "@/components/ui";
 
 const TONO = { Asignada: "azul", "En atención": "violeta", Cerrada: "verde", Cancelada: "gris" };
 
@@ -21,6 +22,11 @@ export default function ListaAvisos({ avisos }) {
                   <p className="mt-1 text-xs tabular-nums text-slate-500">
                     Orden {a.orden?.codigo} · {fechaHora(a.fecha)}
                   </p>
+                  {a.estado_nuevo === "Cerrada" && (
+                    <Link href="/cliente/calificaciones" className={`${btn.enlace} mt-2`}>
+                      Calificar el servicio
+                    </Link>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Insignia tono={TONO[a.estado_nuevo] || "gris"} punto>
