@@ -162,7 +162,13 @@ export default async function GerenteEmbudo({ searchParams }) {
                     {detalle.slice(0, 200).map((f) => (
                       <li key={f.id} className="ed-fila ed-registro-embudo" data-vencida={f.vencida}>
                         <span className="ed-fila-codigo">{f.averia}</span>
-                        <span className="ed-fila-codigo">{f.orden || "Sin orden"}</span>
+                        <span className="ed-fila-codigo">
+                          {f.orden ? (
+                            <Link href={`/gerente/historial?orden=${encodeURIComponent(f.orden)}`} className="underline" title="Ver historial de cambios">
+                              {f.orden}
+                            </Link>
+                          ) : "Sin orden"}
+                        </span>
                         <span className="ed-fila-cliente">{f.cliente || "—"}</span>
                         <span>{f.tipo || "—"}</span>
                         <span>{f.zona || "Sin zona"}</span>

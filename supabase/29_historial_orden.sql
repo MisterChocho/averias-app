@@ -118,6 +118,10 @@ on public.ordenes;
 drop trigger if exists ordenes_registrar_cambios
 on public.ordenes;
 
+-- Trigger de 28_historial_gerente.sql: duplicaba Estado y Técnico.
+drop trigger if exists ordenes_historial_cambios
+on public.ordenes;
+
 -- =========================================================
 -- 5. Funcion para registrar todos los cambios.
 -- Se utiliza un nombre propio de HU29 para evitar

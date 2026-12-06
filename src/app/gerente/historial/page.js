@@ -17,7 +17,7 @@ export default async function GerenteHistorial({ searchParams }) {
   const { orden: codigo } = await searchParams;
   const [recientes, detalle] = await Promise.all([
     listarOrdenesRecientes(),
-    codigo ? cargarHistorialOrden(codigo) : Promise.resolve(null),
+    typeof codigo === "string" ? cargarHistorialOrden(codigo) : Promise.resolve(null),
   ]);
 
   return (
@@ -66,7 +66,21 @@ export default async function GerenteHistorial({ searchParams }) {
         )}
       </Tarjeta>
 
-      {detalle && !detalle.ok && <Aviso tipo="error">{detalle.error}</Aviso>}
+      {detalle && !detalle.ok && (
+        <Aviso
+          tipo="error"
+          acciones={
+            detalle.reintentar && (
+              <Link href={`/gerente/historial?orden=${encodeURIComponent(codigo)}`} className={btn.chicoSecundario}>
+                <Icono nombre="reintentar" className="h-4 w-4" />
+                Reintentar
+              </Link>
+            )
+          }
+        >
+          {detalle.error}
+        </Aviso>
+      )}
 
       {detalle?.ok && (
         <>
@@ -94,7 +108,7 @@ export default async function GerenteHistorial({ searchParams }) {
             acciones={<Insignia tono="azul">{detalle.cambios.length}</Insignia>}
           >
             {detalle.cambios.length === 0 ? (
-              <Vacio icono="reloj" titulo="Esta orden aún no tiene cambios registrados" />
+              <Vacio icono="reloj" titulo="Esta orden no tiene cambios registrados." />
             ) : (
               <ol className="relative space-y-5 border-l border-slate-200 pl-6">
                 {detalle.cambios.map((c) => (
