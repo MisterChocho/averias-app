@@ -37,9 +37,9 @@ export async function cargarHistorialOrden(codigo) {
   const { data: orden, error } = await supabase.from("ordenes").select(SELECT_ORDEN).eq("codigo", cod).maybeSingle();
   if (error) {
     console.error("[historial] orden", error.code, error.message);
-    return { ok: false, error: "No se pudo buscar la orden. Intenta nuevamente." };
+    return { ok: false, error: "No se pudo buscar la orden. Intenta nuevamente.", reintentar: true };
   }
-  if (!orden) return { ok: false, error: `No existe una orden con el código ${cod}.` };
+  if (!orden) return { ok: false, error: "No existe una orden con ese código." };
 
   const { data: cambios, error: errH } = await supabase
     .from("historial_orden")
@@ -49,7 +49,7 @@ export async function cargarHistorialOrden(codigo) {
     .order("id", { ascending: false });
   if (errH) {
     console.error("[historial] cambios", errH.code, errH.message);
-    return { ok: false, error: "No se pudo cargar el historial de la orden." };
+    return { ok: false, error: "No se pudo cargar el historial de la orden.", reintentar: true };
   }
 
   return { ok: true, orden, cambios: cambios || [] };

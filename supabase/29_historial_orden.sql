@@ -118,6 +118,10 @@ on public.ordenes;
 drop trigger if exists ordenes_registrar_cambios
 on public.ordenes;
 
+-- Trigger de 28_historial_gerente.sql: duplicaba Estado y Técnico.
+drop trigger if exists ordenes_historial_cambios
+on public.ordenes;
+
 -- =========================================================
 -- 5. Funcion para registrar todos los cambios.
 -- Se utiliza un nombre propio de HU29 para evitar
@@ -320,6 +324,56 @@ execute function public.registrar_cambios_orden_hu29();
 revoke execute on function
     public.registrar_cambios_orden_hu29()
 from public, anon, authenticated;
+
+-- =========================================================
+-- 7.1 Registrar la creacion de la orden.
+-- Guarda una fila inicial: Estado (sin valor anterior) -> estado
+-- de creacion, con el usuario y la fecha. Solo actua al insertar.
+-- =========================================================
+
+create or replace function
+public.registrar_creacion_orden_hu29()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+
+    insert into public.historial_orden (
+        orden_id,
+        campo,
+        valor_anterior,
+        valor_nuevo,
+        usuario_id,
+        fecha
+    )
+    values (
+        new.id,
+        'Estado',
+        null,
+        new.estado::text,
+        auth.uid(),
+        now()
+    );
+
+    return new;
+
+end;
+$$;
+
+revoke execute on function
+    public.registrar_creacion_orden_hu29()
+from public, anon, authenticated;
+
+drop trigger if exists ordenes_registrar_creacion
+on public.ordenes;
+
+create trigger ordenes_registrar_creacion
+after insert
+on public.ordenes
+for each row
+execute function public.registrar_creacion_orden_hu29();
 
 -- =========================================================
 -- 8. Actualizar cache del esquema de Supabase.
