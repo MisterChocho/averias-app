@@ -11,6 +11,35 @@ function fechaHora(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 }
 
+
+// Un mismo hecho puede guardar varios cambios a la vez (al tomar una orden cambian el estado y el técnico).
+// Se agrupan por fecha y usuario para mostrar una sola línea por hecho.
+function agruparCambios(cambios) {
+  const grupos = [];
+  for (const c of cambios) {
+    const segundo = String(c.fecha).slice(0, 19);
+    const quien = c.usuario?.nombre_completo || "Sistema";
+    const ultimo = grupos.at(-1);
+    if (ultimo && ultimo.segundo === segundo && ultimo.quien === quien) ultimo.cambios.push(c);
+    else grupos.push({ id: c.id, segundo, quien, fecha: c.fecha, usuario: c.usuario, cambios: [c] });
+  }
+  return grupos.map((g) => {
+    const estado = g.cambios.find((c) => c.campo === "Estado");
+    const tecnico = g.cambios.find((c) => c.campo === "Técnico");
+    let texto = null;
+    if (estado && !estado.valor_anterior) texto = `Orden registrada como ${estado.valor_nuevo}`;
+    else if (estado?.valor_nuevo === "Asignada" && tecnico?.valor_nuevo) texto = `Asignada a ${tecnico.valor_nuevo}`;
+    else if (estado?.valor_nuevo === "Pendiente" && tecnico) texto = `Devuelta a Pendiente (antes con ${tecnico.valor_anterior || "otro técnico"})`;
+    const resumidos = texto ? [estado, tecnico].filter(Boolean) : [];
+    return {
+      ...g,
+      texto,
+      resto: g.cambios.filter((c) => !resumidos.includes(c)),
+      motivo: g.cambios.find((c) => c.motivo)?.motivo,
+    };
+  });
+}
+
 const ROL = { agente: "Agente", gerente: "Gerente", tecnico: "Técnico", cliente: "Cliente" };
 
 export default async function GerenteHistorial({ searchParams }) {
@@ -99,36 +128,47 @@ export default async function GerenteHistorial({ searchParams }) {
                 icono="reloj"
               />
             </dl>
+            {detalle.orden.estado === "Cerrada" && (
+              <div className="mt-4">
+                <Link href={`/gerente/evidencias?orden=${encodeURIComponent(detalle.orden.codigo)}`} className={btn.enlace}>
+                  <Icono nombre="ojo" className="h-4 w-4" />
+                  Ver fotos y atenciones del cierre
+                </Link>
+              </div>
+            )}
           </Tarjeta>
 
           <Tarjeta
             titulo="Cambios registrados"
             descripcion="Del más reciente al más antiguo. El historial no se puede editar ni eliminar."
             icono="reloj"
-            acciones={<Insignia tono="azul">{detalle.cambios.length}</Insignia>}
+            acciones={<Insignia tono="azul">{agruparCambios(detalle.cambios).length}</Insignia>}
           >
             {detalle.cambios.length === 0 ? (
               <Vacio icono="reloj" titulo="Esta orden no tiene cambios registrados." />
             ) : (
               <ol className="relative space-y-5 border-l border-slate-200 pl-6">
-                {detalle.cambios.map((c) => (
-                  <li key={c.id} className="relative">
+                {agruparCambios(detalle.cambios).map((g) => (
+                  <li key={g.id} className="relative">
                     <span className="absolute -left-[31px] top-1.5 h-2.5 w-2.5 rounded-full bg-marca-600 ring-4 ring-white" />
-                    <p className="text-sm font-medium text-slate-900">
-                      {c.campo}:{" "}
-                      {c.valor_anterior ? (
-                        <>
-                          <span className="text-slate-500">{c.valor_anterior}</span>
-                          <span className="mx-1.5 text-slate-400">→</span>
-                        </>
-                      ) : (
-                        <span className="mr-1 text-slate-500">registrada como</span>
-                      )}
-                      <span>{c.valor_nuevo}</span>
-                    </p>
-                    {c.motivo && <p className="mt-0.5 text-sm text-slate-600">Motivo: {c.motivo}</p>}
+                    {g.texto && <p className="text-sm font-medium text-slate-900">{g.texto}</p>}
+                    {g.resto.map((c) => (
+                      <p key={c.id} className="text-sm font-medium text-slate-900">
+                        {c.campo}:{" "}
+                        {c.valor_anterior ? (
+                          <>
+                            <span className="text-slate-500">{c.valor_anterior}</span>
+                            <span className="mx-1.5 text-slate-400">→</span>
+                          </>
+                        ) : (
+                          <span className="mr-1 text-slate-500">registrada como</span>
+                        )}
+                        <span>{c.valor_nuevo}</span>
+                      </p>
+                    ))}
+                    {g.motivo && <p className="mt-0.5 text-sm text-slate-600">Motivo: {g.motivo}</p>}
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {fechaHora(c.fecha)} · {c.usuario ? `${c.usuario.nombre_completo || "Usuario"} (${ROL[c.usuario.rol] || c.usuario.rol})` : "Sistema"}
+                      {fechaHora(g.fecha)} · {g.usuario ? `${g.usuario.nombre_completo || "Usuario"} (${ROL[g.usuario.rol] || g.usuario.rol})` : "Sistema"}
                     </p>
                   </li>
                 ))}
@@ -139,4 +179,4 @@ export default async function GerenteHistorial({ searchParams }) {
       )}
     </div>
   );
-}
+}

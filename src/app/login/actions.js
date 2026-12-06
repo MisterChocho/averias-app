@@ -31,6 +31,8 @@ export async function iniciarSesion(estadoPrevio, formData) {
     return { error: `No se pudo iniciar sesión: ${error.message}` };
   }
 
-  // La página de inicio decide a qué panel ir según el rol
-  redirect("/");
+  // Vuelve a la página que se quería abrir; si no hay, el inicio decide el panel según el rol
+  const siguiente = String(formData.get("siguiente") || "");
+  const valido = /^\/(?![/\\])/.test(siguiente) && !siguiente.startsWith("/login") && !siguiente.startsWith("/auth");
+  redirect(valido ? siguiente : "/");
 }

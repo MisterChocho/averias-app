@@ -183,3 +183,21 @@ export async function actualizarLimiteTecnico(tecnicoId, maxOrdenes) {
     superaLimite: data.supera_limite,
   };
 }
+
+// Devuelve a «Pendiente» las órdenes activas de un técnico inactivo (supabase/34_liberar_ordenes_tecnico.sql)
+export async function liberarOrdenesTecnico(tecnicoId) {
+  await requireRol("gerente");
+
+  if (typeof tecnicoId !== "string" || !UUID.test(tecnicoId)) {
+    return { ok: false, error: "El técnico no existe." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("liberar_ordenes_tecnico", { p_tecnico_id: tecnicoId });
+
+  if (error) {
+    console.error("[tecnicos] liberar", error.code, error.message);
+    return { ok: false, error: mensajeDe(error) };
+  }
+  return { ok: true, liberadas: Number(data) || 0 };
+}

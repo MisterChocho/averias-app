@@ -35,15 +35,19 @@ export async function GET(request) {
   const supabase = await createClient();
   const cargos = [];
   let ultimoId = null;
+  // Excluye los cargos anulados (supabase/35_reportes_cargo.sql); sin ese script, la columna no existe.
+  let sinAnulados = true;
 
   for (;;) {
     const consulta = supabase.from("cargos_fuera_garantia")
       .select("id,documento,codigo_orden,importe,periodo_previsto")
       .is("aplicado_en", null).not("aprobado_en", "is", null);
+    if (sinAnulados) consulta.is("anulado_en", null);
     if (plantilla) consulta.order("periodo_previsto");
     consulta.order("id").limit(MAXIMO_CONFIRMACIONES);
     if (ultimoId) consulta.gt("id", ultimoId);
     const { data, error } = await consulta;
+    if (error && sinAnulados && !ultimoId) { sinAnulados = false; continue; }
     if (error) return new Response("No se pudo exportar el lote de facturación.", { status: 500, headers: SIN_CACHE });
 
     cargos.push(...data);

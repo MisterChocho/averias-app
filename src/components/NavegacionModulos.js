@@ -63,7 +63,7 @@ export default function NavegacionModulos({ inicio, menu }) {
         </button>
 
         <ul ref={lista} id="menu-principal" className="navegacion-enlaces" data-abierto={abierto}>
-          {[home, ...menu].map((item) => (
+          {menu.map((item) => (
             <li key={item.href}>
               <Link
                 href={item.href}

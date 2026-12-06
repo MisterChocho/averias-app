@@ -47,7 +47,7 @@ export default function BotonEstado({ tecnicoId, nombre, estado, activas }) {
           {nuevo === "Inactivo" ? (
             <>
               ¿Desactivar a <strong>{nombre}</strong>? Dejará de poder autoasignarse órdenes de inmediato.
-              {activas > 0 && ` Tiene ${activas} ${activas === 1 ? "orden activa" : "órdenes activas"} que no se reasignan solas.`}
+              {activas > 0 && ` Tiene ${activas} ${activas === 1 ? "orden activa" : "órdenes activas"}; podrás liberarlas para que otro técnico las tome.`}
             </>
           ) : (
             <>

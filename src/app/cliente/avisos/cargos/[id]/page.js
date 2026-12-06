@@ -6,6 +6,7 @@ import { Aviso, Dato, btn } from "@/components/ui";
 import { mostrarFechaCargo, mostrarImporte } from "@/lib/cargos-garantia";
 import { consultarMisCargos } from "../ConsultaCargos";
 import ImprimirNota from "../ImprimirNota";
+import ReclamarCargo from "../ReclamarCargo";
 import "../nota-cargo.css";
 
 export default async function NotaCargo({ params }) {
@@ -39,7 +40,7 @@ export default async function NotaCargo({ params }) {
             <Dato etiqueta={cargo.tipo_documento} valor={cargo.documento_enmascarado} />
             <Dato etiqueta="Código de cliente" valor={cargo.codigo_cliente} />
             <Dato etiqueta="Fecha de registro" valor={<time dateTime={cargo.creado_en}>{mostrarFechaCargo(cargo.creado_en)}</time>} />
-            <Dato etiqueta="Estado del cargo" valor={cargo.aprobado ? "Aprobado" : "En revisión"} />
+            <Dato etiqueta="Estado del cargo" valor={cargo.facturado ? "Facturado" : cargo.aprobado ? "Aprobado" : "En revisión"} />
           </dl>
 
           <section className="nota-cargo-concepto" aria-labelledby="nota-cargo-concepto">
@@ -53,6 +54,13 @@ export default async function NotaCargo({ params }) {
             <dd>{mostrarImporte(cargo.importe)}</dd>
           </dl>
         </article>
+      )}
+      {!error && "reclamado" in cargo && !cargo.aprobado && !cargo.facturado && (
+        <div className="nota-cargo-acciones">
+          {cargo.reclamado
+            ? <Aviso tipo="info">Enviaste un reclamo por este cargo. El gerente lo revisará antes de aprobarlo.</Aviso>
+            : <ReclamarCargo cargoId={cargo.id} />}
+        </div>
       )}
     </div>
   );

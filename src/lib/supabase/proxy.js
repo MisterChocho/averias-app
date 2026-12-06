@@ -40,7 +40,10 @@ export async function updateSession(request) {
   // Sin sesión y en ruta privada -> al login
   if (!user && !esPublica) {
     const url = request.nextUrl.clone();
+    const destino = `${pathname}${request.nextUrl.search}`;
     url.pathname = "/login";
+    // Recuerda a dónde iba para volver ahí después de iniciar sesión
+    url.search = pathname === "/" ? "" : `?siguiente=${encodeURIComponent(destino)}`;
     return NextResponse.redirect(url);
   }
 

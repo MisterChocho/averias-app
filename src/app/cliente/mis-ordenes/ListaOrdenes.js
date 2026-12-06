@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { cancelarMiOrden, calificarOrden } from "./actions";
+import { cancelarMiOrden } from "./actions";
 import Icono from "@/components/Icono";
 import { PanelAnimado, Tarjeta, Aviso, Insignia, Dato, Etiqueta, ErrorCampo, btn, campo } from "@/components/ui";
 
@@ -33,10 +33,8 @@ function fecha(f) {
 
 function Orden({ o }) {
   const router = useRouter();
-  const [modo, setModo] = useState(null); // "cancelar" | "calificar"
+  const [modo, setModo] = useState(null); // "cancelar"
   const [motivo, setMotivo] = useState("");
-  const [puntaje, setPuntaje] = useState(0);
-  const [comentario, setComentario] = useState("");
   const [errores, setErrores] = useState({});
   const [error, setError] = useState(null);
   const [exito, setExito] = useState(null);
@@ -64,11 +62,6 @@ function Orden({ o }) {
     setExito(null);
     setErrores({});
     startTransition(async () => terminar(await cancelarMiOrden({ ordenId: o.id, motivo })));
-  }
-  function calificar() {
-    setError(null);
-    setErrores({});
-    startTransition(async () => terminar(await calificarOrden({ ordenId: o.id, puntaje, comentario })));
   }
 
   return (
@@ -126,10 +119,10 @@ function Orden({ o }) {
             </button>
           )}
           {puedeCalificar && (
-            <button type="button" onClick={() => setModo("calificar")} className={btn.chico}>
+            <Link href="/cliente/calificaciones" className={btn.chico}>
               <Icono nombre="estrella" className="h-4 w-4" />
               Calificar servicio
-            </button>
+            </Link>
           )}
         </div>
       )}
@@ -152,30 +145,6 @@ function Orden({ o }) {
         </PanelAnimado>
       )}
 
-      {puedeCalificar && (
-        <PanelAnimado abierto={modo === "calificar"} className="mt-5 space-y-3 rounded-2xl border border-marca-200 bg-marca-50/60 p-5">
-          <p className="text-sm text-marca-900">¿Cómo fue la atención?</p>
-          <div className="flex gap-1">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setPuntaje(n)} aria-label={`${n} ${n === 1 ? "estrella" : "estrellas"}`} aria-pressed={n === puntaje} className="nexus-estrella">
-                <Icono nombre="estrella" className={`h-8 w-8 ${n <= puntaje ? "text-amber-500" : "text-slate-300"}`} />
-              </button>
-            ))}
-          </div>
-          <ErrorCampo>{errores.puntaje}</ErrorCampo>
-          <div>
-            <Etiqueta htmlFor={`c-${o.id}`} opcional>Comentario</Etiqueta>
-            <textarea id={`c-${o.id}`} rows={3} value={comentario} onChange={(e) => setComentario(e.target.value)} className={campo(false)} />
-          </div>
-          {error && <Aviso tipo="error">{error}</Aviso>}
-          <div className="flex gap-2">
-            <button type="button" onClick={calificar} disabled={enviando} className={btn.primario}>
-              {enviando ? "Enviando..." : "Enviar calificación"}
-            </button>
-            <button type="button" onClick={() => setModo(null)} disabled={enviando} className={btn.secundario}>Volver</button>
-          </div>
-        </PanelAnimado>
-      )}
     </Tarjeta>
   );
 }

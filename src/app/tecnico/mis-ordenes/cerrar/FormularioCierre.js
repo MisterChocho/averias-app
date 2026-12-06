@@ -16,6 +16,18 @@ const MAX_MB = 5;
 const SUBIDAS_SIMULTANEAS = 3;
 const EXTENSIONES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
+// Huella del archivo (SHA-256, 32 caracteres): va en el nombre de la foto para que el gerente
+// detecte en «Evidencias» si la misma imagen se subió en otra orden. Si el navegador no puede
+// calcularla, la foto se sube igual, sin huella.
+async function huellaDe(archivo) {
+  try {
+    const resumen = await crypto.subtle.digest("SHA-256", await archivo.arrayBuffer());
+    return Array.from(new Uint8Array(resumen).slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
+
 function fecha(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 }
@@ -25,6 +37,7 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
   const inputRef = useRef(null);
   const urlsFotos = useRef(new Set());
   const rutasSubidas = useRef(new Map());
+  const huellas = useRef(new Map()); // url de la vista previa -> huella del archivo
   const cierreEnCurso = useRef(false);
   const [fotos, setFotos] = useState([]); // [{ archivo, url }]
   const [error, setError] = useState(null);
@@ -72,6 +85,7 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
       const url = URL.createObjectURL(a);
       urlsFotos.current.add(url);
       validas.push({ archivo: a, url });
+      huellaDe(a).then((huella) => { if (huella) huellas.current.set(url, huella); });
     }
     setFotos((prev) => [...prev, ...validas]);
   }
@@ -81,6 +95,7 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
     URL.revokeObjectURL(url);
     urlsFotos.current.delete(url);
     rutasSubidas.current.delete(url);
+    huellas.current.delete(url);
     setFotos((prev) => prev.filter((foto) => foto.url !== url));
   }
 
@@ -113,7 +128,8 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
         for (let inicio = 0; inicio < pendientes.length; inicio += SUBIDAS_SIMULTANEAS) {
           const lote = pendientes.slice(inicio, inicio + SUBIDAS_SIMULTANEAS);
           const resultados = await Promise.allSettled(lote.map(async ({ archivo, url }) => {
-            const ruta = `${orden.id}/${crypto.randomUUID()}.${EXTENSIONES[archivo.type]}`;
+            const huella = huellas.current.get(url);
+            const ruta = `${orden.id}/${huella ? `${huella}-` : ""}${crypto.randomUUID()}.${EXTENSIONES[archivo.type]}`;
             const { error: errorSubida } = await bucket.upload(ruta, archivo, { contentType: archivo.type, upsert: false });
             if (errorSubida) throw errorSubida;
             subidas.set(url, ruta);

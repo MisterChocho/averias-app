@@ -26,7 +26,7 @@ export default function AppShell({ perfil, children }) {
             <p>{nombre}</p>
             <p>{ROLES[perfil.rol]}</p>
           </div>
-          <BuscadorModulos inicio={inicio} menu={menu} />
+          {menu.length > 5 && <BuscadorModulos inicio={inicio} menu={menu} />}
           <form action="/auth/salir" method="post">
             <button className="barra-salir" aria-label="Cerrar sesión">
               <Icono nombre="salir" />
