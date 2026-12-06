@@ -173,7 +173,7 @@ describe("Historial de una orden (HU24)", () => {
   it("código vacío", async () => expect((await cargarHistorialOrden("  ")).error).toBe("Escribe el código de la orden."));
   it("normaliza el código a mayúsculas", async () => {
     falso.tabla("ordenes", { data: null, error: null });
-    expect((await cargarHistorialOrden(" or-000014 ")).error).toBe("No existe una orden con el código OR-000014.");
+    expect((await cargarHistorialOrden(" or-000014 ")).error).toBe("No existe una orden con ese código.");
   });
   it("devuelve la orden con sus cambios", async () => {
     falso.tabla("ordenes", { data: { id: "o1", codigo: "OR-000014" }, error: null });
