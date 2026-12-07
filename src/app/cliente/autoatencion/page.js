@@ -1,9 +1,10 @@
 // HU15 · Autoatención: recomendaciones simples para problemas comunes (JOJO-147 frontend) — Sneider Araneda
-// Solo lectura: lista las guías activas desde la base de datos. No registra averías ni pide datos.
+// Lista las guías activas desde la base de datos. Verlas no registra nada; solo si el cliente confirma que le sirvieron se guarda una avería resuelta.
 import Link from "next/link";
 import Icono from "@/components/Icono";
 import { Encabezado, Aviso, Vacio, btn } from "@/components/ui";
 import { listarGuias } from "./actions";
+import ConfirmarGuia from "./ConfirmarGuia";
 
 export default async function ClienteAutoatencion() {
   const r = await listarGuias();
@@ -50,6 +51,7 @@ export default async function ClienteAutoatencion() {
                   </li>
                 ))}
               </ol>
+              {g.tipoId && <ConfirmarGuia tipoId={g.tipoId} />}
             </details>
           ))}
         </div>
