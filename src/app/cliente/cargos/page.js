@@ -30,8 +30,8 @@ export default async function ClienteCargos() {
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900">Atención fuera de garantía · {mostrarImporte(cargo.importe)}</p>
                   <p className="mt-1 text-sm text-slate-600">Orden {cargo.codigo_orden} · {mostrarFechaCargo(cargo.creado_en)}</p>
-                  <div className="mt-1.5"><Insignia tono={cargo.aprobado ? "verde" : "gris"} punto>
-                    {cargo.facturado ? "Cargo facturado" : cargo.aprobado ? "Cargo aprobado" : "En revisión"}
+                  <div className="mt-1.5"><Insignia tono={cargo.anulado ? "gris" : cargo.aprobado ? "verde" : "gris"} punto>
+                    {cargo.anulado ? "Cargo anulado" : cargo.facturado ? "Cargo facturado" : cargo.aprobado ? "Cargo aprobado" : cargo.reclamado ? "En revisión · reclamo enviado" : "En revisión"}
                   </Insignia></div>
                 </div>
                 <Link href={`/cliente/avisos/cargos/${cargo.id}`} className={btn.chicoSecundario}

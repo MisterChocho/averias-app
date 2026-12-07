@@ -71,10 +71,11 @@ export async function listarMisOrdenes() {
       fecha_asignacion,
       fecha_visita,
       franja,
-      atenciones (id),
+      atenciones (id, fecha),
       averia:averias (
         codigo,
         descripcion,
+        fecha_registro,
         tipo:tipos_averia (nombre),
         cliente:clientes (nombre_completo)
       )
@@ -355,4 +356,4 @@ export async function cerrarOrden(formData) {
     fecha_cierre: data.fecha_cierre,
     mensaje: `Orden ${data.codigo} cerrada correctamente.`,
   };
-}
+}

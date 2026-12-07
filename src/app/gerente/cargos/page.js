@@ -16,9 +16,9 @@ export default async function GerenteCargos({ searchParams } = {}) {
   const inicio = (pagina - 1) * FILAS_POR_PAGINA;
   const supabase = await createClient();
   const COLUMNAS = "id,codigo_orden,documento,motivo,importe,periodo_previsto,numero_recibo,periodo_recibo,aprobado_en,orden_id";
-  // Con supabase/35_reportes_cargo.sql se suman el reporte del técnico y la anulación.
+  // Con los scripts 35, 36 y 39 se suman el reporte del técnico, la anulación, el reclamo y su respuesta.
   // Si ese script aún no se ejecutó, la pantalla funciona igual con las columnas anteriores.
-  const EXTRA = [",reporte_tecnico,anulado_en,motivo_anulacion,reclamo_cliente", ",reporte_tecnico,anulado_en,motivo_anulacion"];
+  const EXTRA = [",reporte_tecnico,anulado_en,motivo_anulacion,reclamo_cliente,respuesta_reclamo", ",reporte_tecnico,anulado_en,motivo_anulacion,reclamo_cliente", ",reporte_tecnico,anulado_en,motivo_anulacion"];
   const consultar = (conReportes, extra = EXTRA[0]) => {
     let lista = supabase.from("cargos_fuera_garantia")
       .select(conReportes ? `${COLUMNAS}${extra}` : COLUMNAS, { count: "exact" });
@@ -45,6 +45,7 @@ export default async function GerenteCargos({ searchParams } = {}) {
   const listos = listosSinAnulados.error ? await listosPara() : listosSinAnulados;
   let [cargos, pendientes] = conReportes;
   if (cargos.error) [cargos, pendientes] = await consultar(true, EXTRA[1]);
+  if (cargos.error) [cargos, pendientes] = await consultar(true, EXTRA[2]);
   if (cargos.error) [cargos, pendientes] = await consultar(false);
   // Técnico que marcó el cargo (consulta aparte: si falla, la tabla se muestra igual).
   const ordenIds = (cargos.data || []).map((c) => c.orden_id).filter(Boolean);

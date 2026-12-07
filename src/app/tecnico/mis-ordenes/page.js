@@ -15,6 +15,11 @@ function fecha(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 }
 
+function ultimaFecha(atenciones) {
+  const fechas = atenciones.map((a) => a?.fecha).filter(Boolean).sort();
+  return fechas.at(-1) ?? null;
+}
+
 export default async function TecnicoMisOrdenes({ searchParams }) {
   const { atendida, asignada, cerrada } = await searchParams;
   const res = await listarMisOrdenes();
@@ -85,7 +90,11 @@ export default async function TecnicoMisOrdenes({ searchParams }) {
                   icono="reloj"
                 />
                 <Dato etiqueta="Horario preferido" valor={o.horario_preferido} />
+                <Dato etiqueta="Avería reportada" valor={fecha(o.averia?.fecha_registro)} />
                 <Dato etiqueta="Asignada" valor={fecha(o.fecha_asignacion)} />
+                {o.atenciones?.length > 0 && (
+                  <Dato etiqueta="Última atención" valor={fecha(ultimaFecha(o.atenciones))} />
+                )}
               </dl>
               <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
                 {o.estado === "En atención" && o.atenciones?.length > 0 ? (

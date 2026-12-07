@@ -3,6 +3,7 @@
 // Usa el backend de Luis y Jhosep (supabase/10_funciones_autoasignacion.sql).
 import { listarOrdenesDisponibles } from "./actions";
 import TomarOrden from "./TomarOrden";
+import { textoVisita } from "@/lib/visita";
 import { Encabezado, Tarjeta, Aviso, Vacio, Dato, Insignia } from "@/components/ui";
 
 function fecha(valor) {
@@ -66,11 +67,17 @@ export default async function TecnicoDisponibles() {
                     <div className="sm:col-span-2">
                       <Dato etiqueta="Descripción" valor={o.descripcion} />
                     </div>
-                    <Dato etiqueta="Horario preferido" valor={o.horario} icono="reloj" />
+                    <Dato etiqueta="Visita pedida por el cliente" valor={textoVisita(o.fechaVisita, o.franja) || "Sin programar"} icono="reloj" />
+                    <Dato etiqueta="Horario preferido" valor={o.horario} />
                     <Dato etiqueta="Registrada" valor={fecha(o.fechaRegistro)} />
                   </dl>
+                  {o.choque && (
+                    <p className="mt-4 text-sm text-amber-800">
+                      Esta visita cruza con tu orden {o.choque} (mismo día y franja). Atiende o devuelve esa orden para tomar esta.
+                    </p>
+                  )}
                   <div className="mt-5">
-                    <TomarOrden ordenId={o.id} codigo={o.codigo} deshabilitado={lleno} />
+                    <TomarOrden ordenId={o.id} codigo={o.codigo} deshabilitado={lleno || Boolean(o.choque)} />
                   </div>
                 </Tarjeta>
               ))}
