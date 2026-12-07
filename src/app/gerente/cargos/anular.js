@@ -24,6 +24,7 @@ export async function anularCargo(cargoId, _estado, datos) {
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
   revalidatePath("/cliente/avisos");
+  revalidatePath("/cliente/cargos");
   revalidatePath("/tecnico/historial");
   return { anulado: true };
 }

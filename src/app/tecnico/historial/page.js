@@ -18,6 +18,17 @@ function EstadoCargo({ cargo }) {
   return <Insignia tono="gris" punto>En revisión</Insignia>;
 }
 
+function duracion(desde, hasta) {
+  if (!desde || !hasta) return "—";
+  const minutos = Math.max(0, Math.round((new Date(hasta) - new Date(desde)) / 60000));
+  const dias = Math.floor(minutos / 1440);
+  const horas = Math.floor((minutos % 1440) / 60);
+  const resto = minutos % 60;
+  if (dias > 0) return `${dias} d ${horas} h`;
+  if (horas > 0) return `${horas} h ${resto} min`;
+  return `${resto} min`;
+}
+
 export default async function TecnicoHistorial() {
   const res = await cargarHistorialTecnico();
 
@@ -55,7 +66,16 @@ export default async function TecnicoHistorial() {
             >
               <dl className="grid gap-4 sm:grid-cols-2">
                 <Dato etiqueta="Cliente" valor={o.averia?.cliente?.nombre_completo} icono="usuario" />
-                <Dato etiqueta="Cerrada" valor={fechaHora(o.fechaCierre)} icono="reloj" />
+                <Dato etiqueta="Avería reportada" valor={fechaHora(o.fechaReporte)} icono="reloj" />
+                <Dato etiqueta="Asignada" valor={fechaHora(o.fechaAsignacion)} />
+                <Dato
+                  etiqueta={o.fechasAtencion.length > 1 ? "Atenciones (primera y última)" : "Atención"}
+                  valor={o.fechasAtencion.length === 0 ? "—"
+                    : o.fechasAtencion.length === 1 ? fechaHora(o.fechasAtencion[0])
+                    : `${fechaHora(o.fechasAtencion[0])} · ${fechaHora(o.fechasAtencion.at(-1))}`}
+                />
+                <Dato etiqueta="Cerrada" valor={fechaHora(o.fechaCierre)} />
+                <Dato etiqueta="Tiempo total" valor={duracion(o.fechaReporte, o.fechaCierre)} />
                 <Dato etiqueta="Evidencia" valor={`${o.atenciones} ${o.atenciones === 1 ? "atención" : "atenciones"} · ${o.fotos} ${o.fotos === 1 ? "foto" : "fotos"}`} />
                 <Dato
                   etiqueta="Calificación del cliente"

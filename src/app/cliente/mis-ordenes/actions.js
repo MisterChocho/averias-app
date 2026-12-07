@@ -111,6 +111,43 @@ export async function listarMisOrdenes() {
   }
 }
 
+// Averías abiertas del cliente que todavía no tienen orden.
+// La política averias_ver limita la consulta a las del propio cliente.
+export async function listarAveriasPorProgramar() {
+  await requireRol("cliente");
+
+  try {
+    const supabase = await createClient();
+
+    const { data, error } = await supabase
+      .from("averias")
+      .select(`
+        id,
+        codigo,
+        estado,
+        descripcion,
+        fecha_registro,
+        tipos_averia ( nombre ),
+        ordenes ( id )
+      `)
+      .in("estado", ["Reportada", "En diagnóstico", "No resuelta"])
+      .order("fecha_registro", { ascending: false });
+
+    if (error) {
+      console.error("[mis-ordenes] averías", error.code, error.message);
+      return { ok: false, error: ERROR_CARGA, averias: [] };
+    }
+
+    return {
+      ok: true,
+      averias: (data || []).filter((av) => !(av.ordenes || []).length),
+    };
+  } catch (error) {
+    console.error("[mis-ordenes] averías", error.message);
+    return { ok: false, error: ERROR_CARGA, averias: [] };
+  }
+}
+
 // =========================================================
 // HU17 · Cancelar una orden del cliente.
 // =========================================================

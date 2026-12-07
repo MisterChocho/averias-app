@@ -5,6 +5,7 @@ import TablaCargos from "@/app/gerente/cargos/TablaCargos";
 import { aprobarCargo } from "@/app/gerente/cargos/actions";
 
 vi.mock("@/app/gerente/cargos/actions", () => ({ aprobarCargo: vi.fn() }));
+vi.mock("@/app/gerente/cargos/reclamos", () => ({ mantenerCargo: vi.fn(), revertirAprobacion: vi.fn() }));
 
 const cargo = { id: "cargo-1", codigo_orden: "OR-000015", documento: "12345678",
   motivo: "Reemplazo de router", importe: "40", periodo_previsto: "2027-01-01" };
@@ -33,6 +34,7 @@ it("muestra los cargos aprobados y conciliados sin pedir datos en la fila", () =
   expect(within(filas[1]).getByText("Listo para facturación")).toBeVisible();
   expect(within(filas[2]).getByText("Recibo vinculado")).toBeVisible();
   expect(within(filas[2]).getByText("F001-37")).toBeVisible();
-  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(within(filas[1]).getByRole("button", { name: "Revertir aprobación" })).toBeVisible();
+  expect(within(filas[2]).queryByRole("button")).not.toBeInTheDocument();
   expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
 });
