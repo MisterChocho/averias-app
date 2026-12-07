@@ -21,9 +21,9 @@ export async function cargarHistorialTecnico() {
   const { data, error } = await supabase
     .from("ordenes")
     .select(`
-      id, codigo, fecha_cierre,
-      averia:averias ( codigo, tipo:tipos_averia ( nombre ), cliente:clientes ( nombre_completo ) ),
-      atenciones ( id ),
+      id, codigo, fecha_cierre, fecha_asignacion,
+      averia:averias ( codigo, fecha_registro, tipo:tipos_averia ( nombre ), cliente:clientes ( nombre_completo ) ),
+      atenciones ( id, fecha ),
       evidencias ( id ),
       calificaciones ( puntaje, comentario )
     `)
@@ -52,6 +52,9 @@ export async function cargarHistorialTecnico() {
     id: o.id,
     codigo: o.codigo,
     fechaCierre: o.fecha_cierre,
+    fechaAsignacion: o.fecha_asignacion,
+    fechaReporte: unico(o.averia)?.fecha_registro ?? null,
+    fechasAtencion: (o.atenciones || []).map((a) => a?.fecha).filter(Boolean).sort(),
     averia: unico(o.averia),
     atenciones: o.atenciones?.length || 0,
     fotos: o.evidencias?.length || 0,

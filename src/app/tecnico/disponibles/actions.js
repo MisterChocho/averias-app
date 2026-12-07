@@ -49,6 +49,9 @@ export async function listarOrdenesDisponibles() {
       descripcion: o.descripcion,
       zona: o.zona,
       cliente: o.cliente,
+      fechaVisita: o.fecha_visita ?? null,
+      franja: o.franja ?? null,
+      choque: o.choque ?? null,
     })),
   };
 }

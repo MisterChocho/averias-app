@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND
 vi.mock("@/app/cliente/avisos/actions", () => ({ listarAvisos: async () => ({ ok: true, avisos: [] }) }));
 
 import { requireRol } from "@/lib/auth";
-import ClienteAvisos from "@/app/cliente/avisos/page";
+import ClienteCargos from "@/app/cliente/cargos/page";
 import NotaCargo from "@/app/cliente/avisos/cargos/[id]/page";
 
 const nota = {
@@ -48,15 +48,15 @@ describe("Notas de cargo del cliente", () => {
     expect(screen.queryByText(/RECIBO-INTERNO-001|periodo facturado/i)).not.toBeInTheDocument();
   });
 
-  it("enlaza la nota desde Mis avisos y muestra solo los datos operativos del cargo", async () => {
+  it("enlaza la nota desde Mis cargos y muestra solo los datos operativos del cargo", async () => {
     falso.rpc("listar_notas_cargo", { data: [{ ...nota, aprobado: false }], error: null });
-    render(await ClienteAvisos());
+    render(await ClienteCargos());
 
     expect(falso.llamadasA("listar_notas_cargo")[0].args).toEqual({ p_cargo_id: null });
     expect(screen.getByRole("link", { name: /ver nota de cargo de la orden OR-000014/i }))
       .toHaveAttribute("href", `/cliente/avisos/cargos/${nota.id}`);
     expect(screen.getByText("En revisión")).toBeVisible();
-    expect(screen.queryByText(/RECIBO-INTERNO-001|todavía no tienes avisos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/RECIBO-INTERNO-001|no tienes cargos/i)).not.toBeInTheDocument();
   });
 
   it("devuelve una respuesta de página no encontrada para un cargo que no pertenece al cliente", async () => {

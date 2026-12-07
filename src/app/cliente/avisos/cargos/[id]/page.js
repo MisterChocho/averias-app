@@ -18,8 +18,8 @@ export default async function NotaCargo({ params }) {
   return (
     <div className="nota-cargo-vista">
       <div className="nota-cargo-acciones">
-        <Link href="/cliente/avisos" className={btn.enlace}>
-          <Icono nombre="atras" className="h-4 w-4" /> Mis avisos
+        <Link href="/cliente/cargos" className={btn.enlace}>
+          <Icono nombre="atras" className="h-4 w-4" /> Mis cargos
         </Link>
         {!error && <ImprimirNota />}
       </div>
@@ -36,11 +36,11 @@ export default async function NotaCargo({ params }) {
           <h1 id="nota-cargo-titulo">Nota de cargo</h1>
 
           <dl className="nota-cargo-datos">
-            <Dato etiqueta="Titular" valor={cargo.titular} />
+            <Dato etiqueta={cargo.tipo_documento === "RUC" ? "Razón social" : "Titular"} valor={cargo.titular} />
             <Dato etiqueta={cargo.tipo_documento} valor={cargo.documento_enmascarado} />
             <Dato etiqueta="Código de cliente" valor={cargo.codigo_cliente} />
             <Dato etiqueta="Fecha de registro" valor={<time dateTime={cargo.creado_en}>{mostrarFechaCargo(cargo.creado_en)}</time>} />
-            <Dato etiqueta="Estado del cargo" valor={cargo.facturado ? "Facturado" : cargo.aprobado ? "Aprobado" : "En revisión"} />
+            <Dato etiqueta="Estado del cargo" valor={cargo.anulado ? "Anulado" : cargo.facturado ? "Facturado" : cargo.aprobado ? "Aprobado" : "En revisión"} />
           </dl>
 
           <section className="nota-cargo-concepto" aria-labelledby="nota-cargo-concepto">
@@ -55,7 +55,17 @@ export default async function NotaCargo({ params }) {
           </dl>
         </article>
       )}
-      {!error && "reclamado" in cargo && !cargo.aprobado && !cargo.facturado && (
+      {!error && cargo.anulado && (
+        <div className="nota-cargo-acciones">
+          <Aviso tipo="info">El gerente anuló este cargo{cargo.motivo_anulacion ? `: ${cargo.motivo_anulacion}` : ""}. No se te cobrará.</Aviso>
+        </div>
+      )}
+      {!error && cargo.respuesta_reclamo && (
+        <div className="nota-cargo-acciones">
+          <Aviso tipo="info" titulo="Respuesta a tu reclamo">{cargo.respuesta_reclamo}</Aviso>
+        </div>
+      )}
+      {!error && "reclamado" in cargo && !cargo.anulado && !cargo.aprobado && !cargo.facturado && (
         <div className="nota-cargo-acciones">
           {cargo.reclamado
             ? <Aviso tipo="info">Enviaste un reclamo por este cargo. El gerente lo revisará antes de aprobarlo.</Aviso>

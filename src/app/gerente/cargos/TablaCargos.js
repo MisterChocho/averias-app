@@ -7,6 +7,7 @@ import { Insignia, Tabla, btn, campo } from "@/components/ui";
 import { mostrarImporte, mostrarPeriodo } from "@/lib/cargos-garantia";
 import { aprobarCargo } from "./actions";
 import { anularCargo } from "./anular";
+import { mantenerCargo, revertirAprobacion } from "./reclamos";
 
 function BotonAprobarCargo({ cargo }) {
   const [estado, aprobar, pendiente] = useActionState(aprobarCargo.bind(null, cargo.id), null);
@@ -50,6 +51,45 @@ function BotonAnularCargo({ cargo }) {
   );
 }
 
+function BotonMantenerCargo({ cargo }) {
+  const [abierto, setAbierto] = useState(false);
+  const [estado, mantener, pendiente] = useActionState(mantenerCargo.bind(null, cargo.id), null);
+
+  if (estado?.mantenido) return <Insignia tono="verde" punto>Cargo mantenido</Insignia>;
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className={btn.chico}>
+        <Icono nombre="check" className="size-4" />
+        Mantener cargo
+      </button>
+    );
+  }
+  return (
+    <form action={mantener} className="w-56 space-y-1.5 whitespace-normal" aria-busy={pendiente}>
+      <label htmlFor={`mantener-${cargo.id}`} className="text-xs font-medium text-slate-700">Respuesta al cliente</label>
+      <textarea id={`mantener-${cargo.id}`} name="respuesta" rows={2} minLength={10} maxLength={300} required
+        defaultValue="Revisamos la evidencia de la atención y el cargo corresponde." className={campo(Boolean(estado?.error))} />
+      <div className="flex gap-2">
+        <button type="submit" disabled={pendiente} className={btn.primario}>{pendiente ? "Enviando…" : "Mantener y aprobar"}</button>
+        <button type="button" disabled={pendiente} onClick={() => setAbierto(false)} className={btn.chicoSecundario}>Volver</button>
+      </div>
+      {estado?.error && <p role="alert" className="text-xs text-red-700">{estado.error}</p>}
+    </form>
+  );
+}
+
+function BotonRevertir({ cargo }) {
+  const [estado, revertir, pendiente] = useActionState(revertirAprobacion.bind(null, cargo.id), null);
+
+  if (estado?.revertido) return <Insignia tono="gris" punto>Aprobación revertida</Insignia>;
+  return (
+    <form action={revertir} aria-busy={pendiente}>
+      <button type="submit" disabled={pendiente} className={btn.enlace}>{pendiente ? "Revirtiendo…" : "Revertir aprobación"}</button>
+      {estado?.error && <p role="alert" className="max-w-44 whitespace-normal text-xs text-red-700">{estado.error}</p>}
+    </form>
+  );
+}
+
 export default function TablaCargos({ cargos }) {
   return (
     <Tabla columnas={["Orden", "Técnico", "DNI / RUC", "Motivo", "Importe", "Periodo", "Facturación"]}>
@@ -68,15 +108,23 @@ export default function TablaCargos({ cargos }) {
                   ? (
                     <>
                       <Insignia tono="verde" punto>Aprobado</Insignia>
+                      {!cargo.numero_recibo && <BotonRevertir cargo={cargo} />}
                       {cargo.reclamo_cliente && !cargo.numero_recibo && <BotonAnularCargo cargo={cargo} />}
                     </>
                   )
-                  : (
-                    <>
-                      <BotonAprobarCargo cargo={cargo} />
-                      <BotonAnularCargo cargo={cargo} />
-                    </>
-                  )}
+                  : cargo.reclamo_cliente
+                    ? (
+                      <>
+                        <BotonMantenerCargo cargo={cargo} />
+                        <BotonAnularCargo cargo={cargo} />
+                      </>
+                    )
+                    : (
+                      <>
+                        <BotonAprobarCargo cargo={cargo} />
+                        <BotonAnularCargo cargo={cargo} />
+                      </>
+                    )}
             </div>
           </th>
           <td className="whitespace-nowrap p-4">{cargo.tecnico || "—"}</td>
@@ -88,6 +136,9 @@ export default function TablaCargos({ cargos }) {
                 {cargo.reporte_tecnico && <p><strong>Técnico:</strong> {cargo.reporte_tecnico}</p>}
                 {cargo.reclamo_cliente && <p><strong>Cliente:</strong> {cargo.reclamo_cliente}</p>}
               </div>
+            )}
+            {!cargo.anulado_en && cargo.respuesta_reclamo && (
+              <p className="mt-2 text-xs text-slate-500">Respuesta al cliente: {cargo.respuesta_reclamo}</p>
             )}
             {cargo.motivo_anulacion && (
               <p className="mt-2 text-xs text-slate-500">Anulado: {cargo.motivo_anulacion}</p>
