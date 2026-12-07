@@ -4,6 +4,7 @@ import { requireRol } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Aviso, Encabezado, Tarjeta, Vacio, btn } from "@/components/ui";
 import { FormularioConfirmaciones, FormularioTarifa } from "./FormulariosCargos";
+import ListaCobros from "./ListaCobros";
 import TablaCargos from "./TablaCargos";
 
 const FILAS_POR_PAGINA = 50;
@@ -52,6 +53,14 @@ export default async function GerenteCargos({ searchParams } = {}) {
     const { data } = await supabase.from("ordenes").select("id, tecnico:tecnicos(nombre_completo)").in("id", ordenIds);
     for (const o of data || []) tecnicos.set(o.id, (Array.isArray(o.tecnico) ? o.tecnico[0] : o.tecnico)?.nombre_completo);
   }
+  // Lista de cobros por problema (si el script 37 no se ejecutó, la sección no se muestra).
+  let cobros = null;
+  try {
+    const r = await supabase.from("cobros_fuera_garantia").select("id, concepto, importe, activo").order("concepto");
+    if (!r.error && Array.isArray(r.data)) cobros = r.data;
+  } catch {
+    cobros = null;
+  }
   const filas = (cargos.data || []).map((c) => ({ ...c, tecnico: tecnicos.get(c.orden_id) || null }));
   const totalPaginas = Math.max(1, Math.ceil((cargos.count ?? 0) / FILAS_POR_PAGINA));
   const cantidadPendiente = pendientes.count ?? 0;
@@ -92,7 +101,14 @@ export default async function GerenteCargos({ searchParams } = {}) {
       </Tarjeta>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-        <Tarjeta titulo="Tarifa fuera de garantía">
+        {cobros && (
+          <div className="lg:col-span-2">
+            <Tarjeta titulo="Lista de cobros por problema" descripcion="El técnico elige uno al cerrar una orden fuera de garantía; el cliente ve el importe en su nota de cargo.">
+              <ListaCobros cobros={cobros} />
+            </Tarjeta>
+          </div>
+        )}
+        <Tarjeta titulo="Tarifa general (otros daños)">
           {tarifa.error || !tarifa.data ? <Aviso tipo="error">No se pudo consultar la tarifa.</Aviso> :
             <FormularioTarifa importe={tarifa.data.importe} />}
         </Tarjeta>

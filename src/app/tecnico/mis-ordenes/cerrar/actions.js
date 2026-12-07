@@ -28,7 +28,7 @@ async function validarOrden(supabase, tecnico, ordenId) {
     .from("ordenes")
     .select(`
       id, codigo, estado, tecnico_id, direccion_atencion,
-      averia:averias ( codigo, descripcion, tipo:tipos_averia ( nombre ), cliente:clientes ( nombre_completo ) ),
+      averia:averias ( codigo, descripcion, tipo_averia_id, tipo:tipos_averia ( nombre ), cliente:clientes ( nombre_completo ) ),
       atenciones ( diagnostico, solucion, fecha )
     `)
     .eq("id", ordenId)
@@ -66,6 +66,15 @@ export async function cargarOrdenParaCierre(ordenId) {
   if (!r.ok) return r;
   const { data: tarifa, error: errorTarifa } = await supabase
     .from("tarifa_fuera_garantia").select("importe").eq("id", true).maybeSingle();
+  // Lista de cobros por problema (si el script 37 no se ejecutó, solo se usa la tarifa general).
+  let cobros = [];
+  try {
+    const lista = await supabase.from("cobros_fuera_garantia")
+      .select("id, concepto, importe, tipo_averia_id").eq("activo", true).order("concepto");
+    if (!lista.error && Array.isArray(lista.data)) cobros = lista.data;
+  } catch {
+    cobros = [];
+  }
   const o = r.orden;
   return {
     ok: true,
@@ -76,11 +85,13 @@ export async function cargarOrdenParaCierre(ordenId) {
       direccion: o.direccion_atencion,
       averia: o.averia?.codigo,
       tipo: o.averia?.tipo?.nombre,
+      tipoId: o.averia?.tipo_averia_id ?? null,
       descripcion: o.averia?.descripcion,
       cliente: o.averia?.cliente?.nombre_completo,
     },
     atenciones: o.atenciones.slice().sort((a, b) => new Date(b.fecha) - new Date(a.fecha)),
     tarifa: tarifa?.importe ?? null,
+    cobros,
     errorTarifa: Boolean(errorTarifa),
   };
 }
@@ -122,6 +133,7 @@ export async function cerrarOrden({ ordenId, rutas, cargo } = {}) {
   revalidatePath("/tecnico/mis-ordenes");
   revalidatePath("/tecnico/disponibles");
   revalidatePath("/cliente/avisos");
+  revalidatePath("/cliente/cargos");
   if (cargo != null) {
     revalidatePath("/gerente/cargos");
     revalidatePath("/gerente");

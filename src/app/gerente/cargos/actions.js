@@ -34,6 +34,7 @@ export async function aprobarCargo(cargoId) {
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
   revalidatePath("/cliente/avisos");
+  revalidatePath("/cliente/cargos");
   revalidatePath(`/cliente/avisos/cargos/${cargoId.toLowerCase()}`);
   return { aprobado: true };
 }
@@ -74,6 +75,7 @@ export async function confirmarRecibos(_estado, datos) {
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");
   revalidatePath("/cliente/avisos");
+  revalidatePath("/cliente/cargos");
   // Un recibo confirmado también puede cerrar la revisión de un cargo anterior.
   revalidatePath("/cliente/avisos/cargos/[id]", "page");
   const registrados = lote.size - total;

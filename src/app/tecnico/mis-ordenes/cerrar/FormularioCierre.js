@@ -32,7 +32,7 @@ function fecha(valor) {
   return new Date(valor).toLocaleString("es-PE", { dateStyle: "short", timeStyle: "short", timeZone: "America/Lima" });
 }
 
-export default function FormularioCierre({ orden, atenciones, tarifa = null, errorTarifa = false }) {
+export default function FormularioCierre({ orden, atenciones, tarifa: tarifaGeneral = null, errorTarifa = false, cobros = [] }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const urlsFotos = useRef(new Set());
@@ -47,6 +47,10 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
   const [guardando, startTransition] = useTransition();
   const [fueraGarantia, setFueraGarantia] = useState(false);
   const [motivoCargo, setMotivoCargo] = useState("");
+  // Cobro por problema: se propone el del tipo de avería de la orden; si no hay lista, rige la tarifa general.
+  const [cobroId, setCobroId] = useState(() => String((cobros.find((c) => c.tipo_averia_id === orden.tipoId) ?? cobros[0])?.id ?? ""));
+  const cobro = cobros.find((c) => String(c.id) === cobroId) ?? null;
+  const tarifa = cobros.length ? (cobro ? Number(cobro.importe) : null) : tarifaGeneral;
 
   // Libera las vistas previas al salir
   useEffect(() => {
@@ -154,7 +158,10 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
         const r = await cerrarOrden({
           ordenId: orden.id,
           rutas: fotos.map((foto) => subidas.get(foto.url)),
-          ...(fueraGarantia && { cargo: { motivo: motivoCargo.trim(), importeEsperado: tarifa } }),
+          ...(fueraGarantia && { cargo: {
+            motivo: (cobros.length && cobro ? `${cobro.concepto}: ${motivoCargo.trim()}` : motivoCargo.trim()).slice(0, 500),
+            importeEsperado: tarifa,
+          } }),
         });
         if (!r.ok) {
           setConfirmando(false);
@@ -237,9 +244,20 @@ export default function FormularioCierre({ orden, atenciones, tarifa = null, err
           </label>
           <p className="mt-2 text-sm text-slate-600">
             {tarifa !== null
-              ? `Tarifa vigente: ${mostrarImporte(tarifa)}. Al confirmar, se programará el cargo a la cuenta de este cliente.`
+              ? `${cobros.length ? "Cobro elegido" : "Tarifa vigente"}: ${mostrarImporte(tarifa)}. Al confirmar, se programará el cargo a la cuenta de este cliente.`
               : errorTarifa ? "No se pudo consultar la tarifa de reparación." : "Aún no hay una tarifa configurada. Las atenciones se cierran sin cargo."}
           </p>
+          {fueraGarantia && cobros.length > 0 && (
+            <div className="mt-4">
+              <Etiqueta htmlFor="concepto-cargo" obligatorio>Problema a cobrar</Etiqueta>
+              <select id="concepto-cargo" value={cobroId} disabled={ocupado || confirmando}
+                onChange={(ev) => setCobroId(ev.target.value)} className={campo(false)}>
+                {cobros.map((c) => (
+                  <option key={c.id} value={c.id}>{c.concepto} · {mostrarImporte(c.importe)}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {fueraGarantia && (
             <div className="mt-4">
               <Etiqueta htmlFor="motivo-cargo" obligatorio>Motivo del cargo</Etiqueta>

@@ -16,6 +16,7 @@ export async function reclamarCargo(cargoId, _estado, datos) {
   if (error) {
     return { error: error.code === "P0001" ? error.message : "No se pudo enviar el reclamo. Intenta nuevamente." };
   }
+  revalidatePath("/cliente/cargos");
   revalidatePath(`/cliente/avisos/cargos/${cargoId.toLowerCase()}`);
   revalidatePath("/gerente");
   revalidatePath("/gerente/cargos");

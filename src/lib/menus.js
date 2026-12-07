@@ -50,5 +50,7 @@ export const MENUS = {
       descripcion: "Calificar el servicio de tus órdenes cerradas." },
     { href: "/cliente/avisos", icono: "correo", label: "Avisos", hu: ["HU27"], sprint: 3,
       descripcion: "Avisos cuando tu orden cambia de estado." },
+    { href: "/cliente/cargos", icono: "documento", label: "Cargos", hu: ["Cargo fuera de garantía"],
+      descripcion: "Cargos por atenciones fuera de garantía y su nota de cargo." },
   ],
 };

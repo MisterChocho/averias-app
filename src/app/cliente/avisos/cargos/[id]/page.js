@@ -18,8 +18,8 @@ export default async function NotaCargo({ params }) {
   return (
     <div className="nota-cargo-vista">
       <div className="nota-cargo-acciones">
-        <Link href="/cliente/avisos" className={btn.enlace}>
-          <Icono nombre="atras" className="h-4 w-4" /> Mis avisos
+        <Link href="/cliente/cargos" className={btn.enlace}>
+          <Icono nombre="atras" className="h-4 w-4" /> Mis cargos
         </Link>
         {!error && <ImprimirNota />}
       </div>
@@ -36,7 +36,7 @@ export default async function NotaCargo({ params }) {
           <h1 id="nota-cargo-titulo">Nota de cargo</h1>
 
           <dl className="nota-cargo-datos">
-            <Dato etiqueta="Titular" valor={cargo.titular} />
+            <Dato etiqueta={cargo.tipo_documento === "RUC" ? "Razón social" : "Titular"} valor={cargo.titular} />
             <Dato etiqueta={cargo.tipo_documento} valor={cargo.documento_enmascarado} />
             <Dato etiqueta="Código de cliente" valor={cargo.codigo_cliente} />
             <Dato etiqueta="Fecha de registro" valor={<time dateTime={cargo.creado_en}>{mostrarFechaCargo(cargo.creado_en)}</time>} />
