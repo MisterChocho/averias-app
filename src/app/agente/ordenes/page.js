@@ -71,7 +71,7 @@ export default async function AgenteOrdenes({ searchParams }) {
       {/* HU06: averías que necesitan técnico y aún no tienen orden */}
       <Tarjeta
         titulo="Averías sin orden"
-        descripcion="Averías en estado «No resuelta» que necesitan la visita de un técnico."
+        descripcion="Averías abiertas. Las «No resuelta» ya pueden pasar a orden; las demás se diagnostican primero."
         icono="averias"
         acciones={resAverias.ok && <Insignia tono="ambar">{resAverias.averias.length} pendientes</Insignia>}
         sinRelleno
@@ -82,10 +82,10 @@ export default async function AgenteOrdenes({ searchParams }) {
           </div>
         ) : resAverias.averias.length === 0 ? (
           <Vacio icono="checkCirculo" titulo="No hay averías pendientes de orden">
-            Todas las averías no resueltas ya tienen una orden activa.
+            Todas las averías abiertas ya tienen una orden activa.
           </Vacio>
         ) : (
-          <Tabla columnas={["Avería", "Cliente", "Tipo", "Descripción", "Reportada", { texto: "", derecha: true }]}>
+          <Tabla columnas={["Avería", "Cliente", "Tipo", "Descripción", "Estado", "Reportada", { texto: "", derecha: true }]}>
             {resAverias.averias.map((a) => (
               <tr key={a.id} className="transition hover:bg-slate-50">
                 <td className="whitespace-nowrap px-6 py-3.5 tabular-nums text-xs text-slate-500">{a.codigo}</td>
@@ -94,12 +94,22 @@ export default async function AgenteOrdenes({ searchParams }) {
                 <td className="max-w-xs truncate px-6 py-3.5 text-slate-500" title={a.descripcion}>
                   {a.descripcion}
                 </td>
+                <td className="whitespace-nowrap px-6 py-3.5">
+                  <Insignia tono={a.estado === "No resuelta" ? "ambar" : "azul"} punto>{a.estado}</Insignia>
+                  {a.canal === "web" && <span className="mt-1 block text-xs text-slate-400">Reportada por web</span>}
+                </td>
                 <td className="whitespace-nowrap px-6 py-3.5 text-slate-500">{fecha(a.fecha_registro)}</td>
                 <td className="px-6 py-3.5 text-right">
-                  <Link href={`/agente/ordenes/nueva?averia=${a.id}`} className={btn.chico}>
-                    <Icono nombre="mas" className="h-4 w-4" />
-                    Generar orden
-                  </Link>
+                  {a.estado === "Reportada" || a.estado === "En diagnóstico" ? (
+                    <Link href={`/agente/averias/guia?averia=${a.id}`} className={btn.chico}>
+                      Diagnosticar
+                    </Link>
+                  ) : (
+                    <Link href={`/agente/ordenes/nueva?averia=${a.id}`} className={btn.chico}>
+                      <Icono nombre="mas" className="h-4 w-4" />
+                      Generar orden
+                    </Link>
+                  )}
                 </td>
               </tr>
             ))}

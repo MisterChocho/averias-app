@@ -68,18 +68,18 @@ export async function listarOrdenes() {
   };
 }
 
-// Averías "No resuelta" que todavía no tienen una orden activa (HU06)
+// Averías abiertas que todavía no tienen una orden activa (HU06)
 export async function listarAveriasSinOrden() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("averias")
     .select(`
-      id, codigo, descripcion, fecha_registro,
+      id, codigo, descripcion, fecha_registro, estado, canal,
       tipo:tipos_averia ( nombre ),
       cliente:clientes ( codigo, nombre_completo ),
       ordenes ( estado )
     `)
-    .eq("estado", "No resuelta")
+    .in("estado", ["Reportada", "En diagnóstico", "No resuelta"])
     .order("fecha_registro", { ascending: true });
 
   if (error) {

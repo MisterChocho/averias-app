@@ -26,7 +26,14 @@ export function prepararSupabaseOrdenes(
     };
   });
   const select = vi.fn(() => query);
+  // Averías por programar: ninguna en estos casos.
+  const consultaAverias = {
+    select: () => consultaAverias,
+    in: () => consultaAverias,
+    order: async () => ({ data: [], error: null }),
+  };
   const from = vi.fn((tabla) => {
+    if (tabla === "averias") return consultaAverias;
     if (tabla !== "ordenes") {
       throw new Error(`Tabla inesperada en HU17: ${tabla}`);
     }
