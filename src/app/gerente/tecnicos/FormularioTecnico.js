@@ -58,7 +58,7 @@ export default function FormularioTecnico() {
   }
 
   return (
-    <Tarjeta titulo="Dar de alta a un técnico" descripcion="Todos los campos son obligatorios." icono="tecnicos">
+    <Tarjeta titulo="Registrar técnico" descripcion="Todos los campos son obligatorios." icono="tecnicos">
       <form onSubmit={guardar} noValidate className="space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">

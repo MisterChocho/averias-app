@@ -11,7 +11,7 @@ export const MENUS = {
   ],
   gerente: [
     { href: "/gerente/tecnicos", icono: "tecnicos", label: "Técnicos", hu: ["HU09"], sprint: 2,
-      descripcion: "Dar de alta técnicos y gestionar su estado." },
+      descripcion: "Registrar técnicos y gestionar su estado." },
     { href: "/gerente/zonas", icono: "zonas", label: "Zonas", hu: ["HU10"], sprint: 2,
       descripcion: "Mantener el catálogo de zonas y asignarlas a cada técnico." },
     { href: "/gerente/capacidad", icono: "grafico", label: "Capacidad", hu: ["HU11"], sprint: 2,
