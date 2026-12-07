@@ -15,12 +15,15 @@ export default function FormularioReporte({ tipos }) {
   const [resultado, setResultado] = useState(null);
   const [enviando, startTransition] = useTransition();
 
+  const esOtro = tipos.find((t) => String(t.id) === String(tipoId))?.nombre === "Otro";
+
   function enviar(e) {
     e.preventDefault();
     setError(null);
     const er = {};
     if (!tipoId) er.tipo = "Elige el tipo de avería.";
     if (!descripcion.trim()) er.descripcion = "Describe la avería.";
+    else if (esOtro && descripcion.trim().length < 15) er.descripcion = "Con «Otro», describe el problema con más detalle (mínimo 15 caracteres).";
     setErrores(er);
     if (Object.keys(er).length) return;
 
@@ -98,7 +101,9 @@ export default function FormularioReporte({ tipos }) {
 
           {tipo && (
             <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-              {tipo.requiere_tecnico
+              {esOtro
+                ? "Cuéntanos con detalle qué ocurre (qué equipo, desde cuándo, qué ves). Un agente revisará tu caso y coordinará la atención."
+                : tipo.requiere_tecnico
                 ? "Este tipo de problema se atiende con una visita técnica."
                 : "Antes de enviar, prueba las recomendaciones de Autoatención: podrían resolverlo."}
             </p>

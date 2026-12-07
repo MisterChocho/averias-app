@@ -1,4 +1,3 @@
-
 "use server";
 
 // JOJO-153 · HU16 - Reportar una avería en línea.
@@ -46,9 +45,14 @@ export async function cargarTiposAveria() {
     };
   }
 
+  // «Otro» siempre va al final de la lista.
+  const tipos = [...(data || [])].sort(
+    (x, y) => (x.nombre === "Otro") - (y.nombre === "Otro")
+  );
+
   return {
     ok: true,
-    tipos: data || [],
+    tipos,
   };
 }
 

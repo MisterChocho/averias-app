@@ -44,7 +44,9 @@ export async function listarTiposAveria() {
     console.error("[averias] tipos", error.code, error.message);
     return { ok: false, error: MENSAJE_ERROR, reintentar: true };
   }
-  return { ok: true, tipos: data || [] };
+  // «Otro» siempre va al final de la lista.
+  const tipos = [...(data || [])].sort((x, y) => (x.nombre === "Otro") - (y.nombre === "Otro"));
+  return { ok: true, tipos };
 }
 
 export async function buscarDuplicada(clienteId, tipoId) {
