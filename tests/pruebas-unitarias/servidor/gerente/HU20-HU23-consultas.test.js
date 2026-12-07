@@ -140,15 +140,16 @@ describe("consultarDigitalizacion (HU22: meta 90% resueltas sin técnico)", () =
   it("separa resueltas en primer contacto, enviadas a campo y en proceso", async () => {
     falso.tabla("averias", { data: averias, error: null });
     const r = await consultarDigitalizacion({ desde: "2026-11-01", hasta: "2026-11-03", g: "diario" });
-    expect(r).toMatchObject({ ok: true, sin: 2, deriv: 2, proceso: 1, canal: { web: 1, call_center: 1 } });
-    expect(r.pctSin).toBeCloseTo(50);
-    expect(r.pctDeriv).toBeCloseTo(50);
+    expect(r).toMatchObject({ ok: true, sin: 2, deriv: 1, proceso: 2, canal: { web: 1, call_center: 1 } });
+    expect(r.pctSin).toBeCloseTo(66.67, 1);
+    expect(r.pctDeriv).toBeCloseTo(33.33, 1);
   });
   it("arma un punto por día del rango", async () => {
     falso.tabla("averias", { data: averias, error: null });
     const r = await consultarDigitalizacion({ desde: "2026-11-01", hasta: "2026-11-03", g: "diario" });
     expect(r.puntos.map((p) => p.etiqueta)).toEqual(["01/11", "02/11", "03/11"]);
-    expect(r.puntos[1]).toMatchObject({ sin: 2, deriv: 2, pct: 50 });
+    expect(r.puntos[1]).toMatchObject({ sin: 2, deriv: 1 });
+    expect(r.puntos[1].pct).toBeCloseTo(66.67, 1);
     expect(r.puntos[0].pct).toBeNull();
   });
   it("agrupa por semana y por mes", async () => {

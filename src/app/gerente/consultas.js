@@ -248,14 +248,16 @@ export async function consultarDigitalizacion({ desde, hasta, g }) {
   const r = { sin: 0, deriv: 0, proceso: 0, canal: { call_center: 0, web: 0 } };
 
   for (const a of data) {
-    const derivada = uno(a.tipos_averia)?.requiere_tecnico || (a.ordenes || []).length > 0;
-    if (derivada) r.deriv++;
-    else if (a.estado === "Resuelta") {
-      r.sin++;
-      r.canal[a.canal] = (r.canal[a.canal] || 0) + 1;
-    } else {
+    // Solo cuentan las averías ya resueltas: sin orden = sin técnico; con orden = derivada a campo.
+    if (a.estado !== "Resuelta") {
       r.proceso++;
       continue;
+    }
+    const derivada = (a.ordenes || []).length > 0;
+    if (derivada) r.deriv++;
+    else {
+      r.sin++;
+      r.canal[a.canal] = (r.canal[a.canal] || 0) + 1;
     }
     const b = buckets.get(claveBucket(a.fecha_registro, g));
     if (b) derivada ? b.deriv++ : b.sin++;
@@ -276,6 +278,22 @@ export async function consultarDigitalizacion({ desde, hasta, g }) {
       return { etiqueta: etiquetaBucket(c, g), pct: t ? (b.sin / t) * 100 : null, sin: b.sin, deriv: b.deriv };
     }),
   };
+}
+
+// Detalle de las averías resueltas: cliente, problema y quién la atendió.
+// grupo "sin" = resueltas sin técnico (guía telefónica o autoatención web); "campo" = derivadas a técnico.
+export async function detalleDigitalizacion({ desde, hasta, grupo }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("detalle_digitalizacion", {
+    p_desde: desde,
+    p_hasta: hasta,
+    p_grupo: grupo,
+  });
+  if (error) {
+    console.error("[digitalizacion] detalle", error.code, error.message);
+    return { ok: false, error: "No se pudo cargar el detalle. Intenta nuevamente." };
+  }
+  return { ok: true, filas: data || [] };
 }
 
 // ---------- HU23 · Reporte de averías ----------

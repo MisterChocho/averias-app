@@ -1,4 +1,3 @@
-
 "use server";
 
 // JOJO-146 · HU15 - Guías de autoatención.
@@ -22,6 +21,7 @@ export async function listarGuias() {
       .select(`
         id,
         titulo,
+        tipo_averia_id,
         guia_pasos (
           orden,
           instruccion
@@ -49,6 +49,7 @@ export async function listarGuias() {
     const guias = (data || []).map((guia) => ({
       id: guia.id,
       titulo: guia.titulo,
+      tipoId: guia.tipo_averia_id,
       pasos: (guia.guia_pasos || [])
         .sort((a, b) => a.orden - b.orden)
         .map((paso) => paso.instruccion),
@@ -71,4 +72,46 @@ export async function listarGuias() {
       reintentar: true,
     };
   }
+}
+
+// El cliente confirma que la guía resolvió su problema (cuenta como resuelta sin técnico).
+export async function confirmarGuiaResuelta({ tipoId } = {}) {
+  await requireRol("cliente");
+
+  const id = Number(tipoId);
+
+  if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+    return {
+      ok: false,
+      error: "No se pudo identificar la guía.",
+    };
+  }
+
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.rpc(
+    "resolver_con_guia_cliente",
+    { p_tipo_id: id }
+  );
+
+  if (error) {
+    console.error(
+      "[HU15] Error al confirmar la guía:",
+      error.code,
+      error.message
+    );
+
+    return {
+      ok: false,
+      error:
+        error.code === "P0001"
+          ? error.message
+          : "No se pudo guardar tu respuesta. Intenta nuevamente.",
+    };
+  }
+
+  return {
+    ok: true,
+    codigo: data.codigo,
+  };
 }
